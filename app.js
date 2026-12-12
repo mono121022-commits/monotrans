@@ -104,11 +104,11 @@ if (document.readyState === 'loading') {
     t._timer = setTimeout(() => t.classList.add('hidden'), 2800);
   }
 
+  function normBranch(val) {
+    return String(val || '').replace(/^P0*/i, '').trim();
+  }
+
   function formatImgUrl(code) {
-    const clean = String(code || '').replace(/\D/g, '');
-    if (clean.length >= 2) {
-      return `https://cdn.aldawaa.com/media/catalog/product/${clean[0]}/${clean[1]}/${clean}.jpg`;
-    }
     return `https://placehold.co/240x240/F4F1EA/18181B?text=${encodeURIComponent(code || 'MED')}`;
   }
 
@@ -672,10 +672,6 @@ if (document.readyState === 'loading') {
           }
         }
       } catch (_) {}
-    }
-
-    if (!resolvedUrl && /^\d{4,14}$/.test(code)) {
-      resolvedUrl = await tryLoadImageUrl(formatImgUrl(code));
     }
 
     silentImgCache.set(code, resolvedUrl || '');
