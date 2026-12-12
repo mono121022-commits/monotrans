@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MONO TRANSFERS | نظام تنقلات الأدوية بين الصيدليات</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#D94E28" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- MONO TRANSFERS — Mohamed Kholeif Motion Intro -->
+  <div id="monoIntroOverlay" aria-hidden="true">
+    <div class="mono-bg-grid" id="monoBgGrid"></div>
+    <div class="mono-bloom" id="monoBloom"></div>
+    <div class="mono-camera" id="monoCamera">
+      <svg class="mono-svg" viewBox="0 0 560 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle id="monoShockRing" cx="430" cy="87" r="46" stroke="#E85D35" stroke-width="3" opacity="0" />
+        <path id="monoBeam" d="M40 87H520" stroke="#E85D35" stroke-width="2" stroke-linecap="round" opacity="0.5" />
+        <g id="monoMGroup"><path id="monoPathM" d="M56 132V42L104 98L152 42V132" stroke="#F5F2EB" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></g>
+        <g id="monoO1Group"><circle id="monoPathO1" cx="222" cy="87" r="40" stroke="#F5F2EB" stroke-width="20" /></g>
+        <g id="monoNGroup"><path id="monoPathN" d="M294 132V42L356 132V42" stroke="#F5F2EB" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" /></g>
+        <g id="monoO2Group">
+          <circle id="monoPathO2" cx="430" cy="87" r="40" stroke="#F5F2EB" stroke-width="20" />
+          <circle id="monoCoreDot" cx="430" cy="87" r="16" fill="#E85D35" />
+        </g>
+      </svg>
+      <div class="mono-rule" id="monoRule"></div>
+      <div class="mono-sig" id="monoSig">MOHAMED KHOLEIF</div>
+      <div class="mono-sub" id="monoSub">MONO TRANSFERS</div>
+    </div>
+    <button type="button" id="monoIntroSkip" onclick="finishMonoIntro()">تخطي</button>
+  </div>
+
+  <!-- Top Navbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand-btn" id="go-landing-btn" aria-label="MONO TRANSFERS الرئيسية">
+        <svg class="brand-svg" viewBox="0 0 560 170" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path id="logo-m" d="M56 132V42L104 98L152 42V132" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+          <circle id="logo-o1" cx="222" cy="87" r="40" stroke="currentColor" stroke-width="24" />
+          <path id="logo-n" d="M294 132V42L356 132V42" stroke="currentColor" stroke-width="24" stroke-linecap="round" stroke-linejoin="round" />
+          <circle id="logo-o2" cx="430" cy="87" r="40" stroke="currentColor" stroke-width="24" />
+          <circle id="logo-dot" cx="430" cy="87" r="16" fill="#D94E28" />
+        </svg>
+        <div class="brand-meta">
+          <strong>MONO TRANSFERS</strong>
+          <span class="mono">MOHAMED KHOLEIF · 969 BRANCHES</span>
+        </div>
+      </button>
+
+      <div class="topbar-actions">
+        <span id="topbar-session-badge" class="pill-btn hidden"></span>
+        <button type="button" class="pill-btn hidden" id="topbar-logout-btn">
+          <i data-lucide="log-out"></i>
+          <span>تسجيل خروج</span>
+        </button>
+        <button type="button" class="icon-btn" id="theme-toggle-btn" title="تبديل المظهر">
+          <i data-lucide="moon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== UNIFIED LOGIN & LANDING VIEW ==================== -->
+    <section id="view-landing" class="view active">
+      <div class="hero-card">
+        <div class="hero-badge mono">INTER-PHARMACY LOGISTICS · SUPABASE LIVE</div>
+        <h1>نظام تنقلات الأدوية الذكي بين <span class="accent-text">969</span> صيدلية</h1>
+        <p class="hero-sub" dir="auto">
+          سجّل الدخول أولاً كـ <strong>صيدلية</strong> (برقم الصيدلية فقط) أو كـ <strong>مندوب توصيل</strong> (برقم الـ <span class="mono" dir="ltr">ID</span> والاسم اختياري).
+        </p>
+
+        <div class="login-gate-box">
+          <div class="tabs login-role-tabs">
+            <button type="button" class="tab-btn active" data-login-role="pharmacy">
+              <i data-lucide="store"></i> دخول صيدلية
+            </button>
+            <button type="button" class="tab-btn" data-login-role="courier">
+              <i data-lucide="truck"></i> دخول مندوب
+            </button>
+          </div>
+
+          <!-- Pharmacy Login Form -->
+          <div id="login-pane-pharmacy" class="login-pane active">
+            <label class="login-field">
+              <span>رقم الصيدلية (إلزامي)</span>
+              <div class="search-select-wrap">
+                <i data-lucide="hash"></i>
+                <input id="login-pharmacy-input" type="text" placeholder="اكتب رقم الصيدلية (مثال: 66) أو ابحث بالاسم..." autocomplete="off" />
+                <div id="login-pharmacy-dropdown" class="dropdown-list"></div>
+              </div>
+            </label>
+            <button type="button" class="btn-primary full-w" id="submit-pharmacy-login">
+              <i data-lucide="log-in"></i>
+              <span>دخول الصيدلية</span>
+            </button>
+          </div>
+
+          <!-- Courier Login Form -->
+          <div id="login-pane-courier" class="login-pane">
+            <div class="form-grid">
+              <label>
+                <span>رقم الـ ID (أساسي) *</span>
+                <input id="login-courier-id" type="text" class="mono" placeholder="مثال: 104" />
+              </label>
+              <label>
+                <span>اسم المندوب (اختياري)</span>
+                <input id="login-courier-name" type="text" placeholder="اختياري" />
+              </label>
+            </div>
+            <button type="button" class="btn-primary full-w" id="submit-courier-login">
+              <i data-lucide="shield-check"></i>
+              <span>دخول المندوب</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-card">
+          <span class="kpi-label">الفروع المسجلة</span>
+          <strong class="mono" id="kpi-branches">969</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">طلبات قيد التنفيذ</span>
+          <strong class="mono" id="kpi-pending">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">الـ Cases المسجلة</span>
+          <strong class="mono" id="kpi-cases">0</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">حفظ السجل</span>
+          <strong class="mono">30 يوم</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PHARMACY PORTAL ==================== -->
+    <section id="view-pharmacy" class="view">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>بوابة الصيدلية — طلب تنقلات</h2>
+            <p class="muted">ابحث برقم الصيدلية أو المدينة، أو أضف رقم صيدلية جديد يدوياً</p>
+          </div>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" data-ph-tab="request">طلب جديد</button>
+            <button type="button" class="tab-btn" data-ph-tab="incoming">طلبات مطلوبة مني <span id="ph-incoming-badge" class="badge badge-pending hidden">0</span></button>
+            <button type="button" class="tab-btn" data-ph-tab="history">السجل (30 يوم)</button>
+          </div>
+        </div>
+
+        <div class="branch-picker-row">
+          <div class="search-select-wrap">
+            <i data-lucide="search"></i>
+            <input id="ph-branch-search" type="text" placeholder="ابحث برقم الصيدلية أو الاسم أو المدينة (مثال: 66 أو العقربية)..." autocomplete="off" />
+            <div id="ph-branch-dropdown" class="dropdown-list"></div>
+          </div>
+          <button type="button" class="btn-outline" id="ph-manual-branch-btn">
+            <i data-lucide="plus"></i>
+            <span>صيدلية جديدة يدوياً</span>
+          </button>
+        </div>
+
+        <div id="ph-selected-banner" class="selected-branch-banner hidden">
+          <div>
+            <strong id="ph-selected-title"></strong>
+            <span id="ph-selected-addr" class="muted"></span>
+            <div id="ph-courier-badge" class="courier-assigned-pill"></div>
+          </div>
+          <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map">
+            <i data-lucide="map-pin"></i>
+            <span>اللوكيشن</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Tab: New Request -->
+      <div id="ph-tab-request" class="ph-tab-pane active">
+        <!-- Draft Order Panel (before sending to courier) -->
+        <div id="ph-draft-panel" class="panel draft-panel hidden">
+          <div class="panel-head">
+            <div>
+              <h3>الطلب الحالي (قيد التجهيز) <span id="ph-draft-order-code" class="badge badge-pending mono"></span></h3>
+              <p class="muted" id="ph-draft-courier-note">راجع الأصناف وعدّل الكميات ثم اضغط إرسال للمندوب</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn-outline" id="ph-clear-draft-btn">
+                <i data-lucide="trash-2"></i>
+                <span>مسح الكل</span>
+              </button>
+              <button type="button" class="btn-primary" id="ph-submit-order-btn">
+                <i data-lucide="send"></i>
+                <span>إرسال الطلب</span>
+              </button>
+            </div>
+          </div>
+          <div class="draft-target-bar">
+            <label>
+              <span>جهة الإرسال:</span>
+              <select id="ph-draft-target-type">
+                <option value="both" selected>المندوب + الصيدلية المحددة</option>
+                <option value="courier">للمندوب فقط</option>
+                <option value="pharmacy">لصيدلية محددة فقط (تحضير مسبق)</option>
+              </select>
+            </label>
+            <label>
+              <span>من صيدلية رقم (اختياري للطلب كله):</span>
+              <input id="ph-draft-source-branch" type="text" class="mono" placeholder="مثال: 741" />
+            </label>
+          </div>
+          <div id="ph-draft-list" class="courier-items-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="med-search-bar">
+            <div class="search-input-wrap">
+              <i data-lucide="pill"></i>
+              <input id="med-search-input" type="text" placeholder="ابحث باسم الدواء أو الكود أو الباركود..." autocomplete="off" />
+              <div id="med-search-dropdown" class="dropdown-list med-dropdown-list"></div>
+            </div>
+            <select id="med-class-filter" class="med-filter-select" aria-label="تصنيف الأصناف">
+              <option value="ALL" selected>جميع الأصناف</option>
+              <option value="MDCN">أدوية فقط (MDCN)</option>
+              <option value="MILK">حليب أطفال (MILK)</option>
+              <option value="DMSC">مستلزمات (DMSC)</option>
+              <option value="COSM">عناية وتجميل (COSM)</option>
+            </select>
+            <button type="button" class="btn-primary" id="med-search-btn">
+              <i data-lucide="search"></i>
+              <span>بحث</span>
+            </button>
+            <button type="button" class="btn-dark" id="open-barcode-btn">
+              <i data-lucide="scan-barcode"></i>
+              <span>سكان باركود</span>
+            </button>
+          </div>
+
+          <div id="med-results-grid" class="med-grid">
+            <div class="empty-state">ابحث بكود الدواء أو امسح الباركود لعرض الصنف بالصورة وإضافته للطلب.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Incoming Requests (requested FROM this pharmacy) -->
+      <div id="ph-tab-incoming" class="ph-tab-pane">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>طلبات مطلوبة من صيدليتك للتحضير</h3>
+              <p class="muted">الأصناف المطلوبة من فرعك اليوم لتجهيزها قبل وصول المندوب</p>
+            </div>
+            <button type="button" class="btn-outline" id="refresh-ph-incoming">
+              <i data-lucide="refresh-cw"></i>
+              <span>تحديث</span>
+            </button>
+          </div>
+          <div id="ph-incoming-list" class="history-list"></div>
+        </div>
+      </div>
+
+      <!-- Tab: 30-Day History -->
+      <div id="ph-tab-history" class="ph-tab-pane">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>سجل طلبات آخر 30 يوماً</h3>
+            <button type="button" class="btn-outline" id="refresh-ph-history">
+              <i data-lucide="refresh-cw"></i>
+              <span>تحديث</span>
+            </button>
+          </div>
+          <div id="ph-history-list" class="history-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== COURIER PORTAL ==================== -->
+    <section id="view-courier" class="view">
+      <!-- Courier Login Card -->
+      <div id="courier-login-card" class="panel narrow-card">
+        <div class="courier-login-head">
+          <div class="role-icon courier-bg"><i data-lucide="shield-check"></i></div>
+          <div>
+            <h2>دخول مندوب التوصيل</h2>
+            <p class="muted">سجّل بكود المندوب واسمك لإدارة صيدلياتك وتقارير الـ OTP</p>
+          </div>
+        </div>
+        <div class="form-grid">
+          <label>
+            <span>كود المندوب</span>
+            <input id="courier-code-input" type="text" placeholder="مثال: C-104" />
+          </label>
+          <label>
+            <span>اسم المندوب</span>
+            <input id="courier-name-input" type="text" placeholder="الاسم الكامل" />
+          </label>
+        </div>
+        <button type="button" class="btn-primary full-w" id="courier-login-btn">دخول لبوابة المندوب</button>
+      </div>
+
+      <!-- Courier Dashboard -->
+      <div id="courier-dashboard" class="hidden">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 id="courier-welcome">مرحباً</h2>
+              <p class="muted">إدارة الصيدليات المخصصة، الاحتياجات اليومية، الـ Cases والتقارير</p>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn-outline" id="manage-branches-btn">
+                <i data-lucide="settings-2"></i>
+                <span>تعديل صيدلياتي</span>
+              </button>
+              <button type="button" class="btn-outline danger-text" id="courier-logout-btn">
+                <i data-lucide="log-out"></i>
+                <span>خروج</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="courier-filter-row">
+            <label>
+              <span>تصفية الصيدلية:</span>
+              <select id="courier-branch-filter">
+                <option value="ALL">الكل (جميع صيدلياتي)</option>
+              </select>
+            </label>
+            <div class="status-legend">
+              <span class="dot-badge needs">محتاجة اليوم (<b id="count-needs">0</b>)</span>
+              <span class="dot-badge clear">مكتملة / لا تحتاج (<b id="count-clear">0</b>)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Pharmacies Summary Cards (Needs Today vs Not) -->
+        <div id="courier-branches-grid" class="branches-grid"></div>
+
+        <!-- Action Bar for Selected Items -->
+        <div id="courier-selection-bar" class="selection-bar hidden">
+          <span id="selection-count-label">تم تحديد 0 صنف</span>
+          <button type="button" class="btn-primary" id="open-otp-modal-btn">
+            <i data-lucide="key-round"></i>
+            <span>تعيين OTP / إنشاء Case</span>
+          </button>
+        </div>
+
+        <!-- Needed Items List -->
+        <div class="panel">
+          <div class="panel-head">
+            <h3>الأصناف المطلوبة</h3>
+            <div class="head-actions">
+              <button type="button" class="btn-outline" id="open-report-modal-btn">
+                <i data-lucide="file-spreadsheet"></i>
+                <span>تقرير وواتساب</span>
+              </button>
+              <button type="button" class="btn-outline" id="refresh-courier-btn">
+                <i data-lucide="refresh-cw"></i>
+                <span>تحديث</span>
+              </button>
+            </div>
+          </div>
+          <div id="courier-items-list" class="courier-items-list"></div>
+        </div>
+
+        <!-- Cases Breakdown -->
+        <div class="panel">
+          <h3>الـ Cases ورموز الـ OTP المسجلة</h3>
+          <div id="courier-cases-list" class="cases-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Zoom Image Modal -->
+  <div id="zoom-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box zoom-box">
+      <div class="modal-head">
+        <strong id="zoom-title">تفاصيل الصنف</strong>
+        <button type="button" class="icon-btn" id="close-zoom-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div class="zoom-stage">
+        <img id="zoom-img" src="" alt="صورة الدواء" />
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="btn-outline" id="zoom-out-btn"><i data-lucide="zoom-out"></i></button>
+        <span class="mono" id="zoom-level">100%</span>
+        <button type="button" class="btn-outline" id="zoom-in-btn"><i data-lucide="zoom-in"></i></button>
+      </div>
+      <p id="zoom-meta" class="muted mono"></p>
+    </div>
+  </div>
+
+  <!-- Barcode Scanner Modal -->
+  <div id="scanner-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>مسح باركود الدواء</strong>
+        <button type="button" class="icon-btn" id="close-scanner-btn"><i data-lucide="x"></i></button>
+      </div>
+      <video id="scanner-video" class="scanner-video" autoplay playsinline muted></video>
+      <p id="scanner-status" class="muted">وجّه الكاميرا نحو باركود العبوة...</p>
+    </div>
+  </div>
+
+  <!-- Manage Courier Pharmacies Modal -->
+  <div id="branches-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>تعديل صيدلياتي</strong>
+        <button type="button" class="icon-btn" id="close-branches-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div class="branch-picker-row">
+        <div class="search-select-wrap">
+          <i data-lucide="search"></i>
+          <input id="courier-add-branch-input" type="text" placeholder="أضف فرع من القائمة أو اكتب رقم صيدلية جديد..." autocomplete="off" />
+          <div id="courier-branch-dropdown" class="dropdown-list"></div>
+        </div>
+        <button type="button" class="btn-primary" id="courier-add-manual-btn">إضافة</button>
+      </div>
+      <div id="courier-assigned-chips" class="assigned-chips"></div>
+    </div>
+  </div>
+
+  <!-- Assign OTP / Case Modal (with DRS SMS Auto-Parser) -->
+  <div id="otp-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>إنشاء Case وتعيين OTP</strong>
+        <button type="button" class="icon-btn" id="close-otp-btn"><i data-lucide="x"></i></button>
+      </div>
+
+      <label class="sms-paste-box">
+        <span>لصق رسالة التحويل (DRS TRANSFER ORDER) للاستخراج التلقائي:</span>
+        <textarea id="drs-sms-input" rows="4" dir="ltr" placeholder="DRS TRANSER ORDER&#10;1251 OTP:2148&#10;P066 OTP:7780&#10;ORDER ITEMS LIST:&#10;https://dawaa.link/drs/?10345649?1"></textarea>
+        <button type="button" class="btn-outline" id="parse-sms-btn">
+          <i data-lucide="wand-2"></i>
+          <span>استخراج البيانات تلقائياً</span>
+        </button>
+      </label>
+
+      <div class="form-grid">
+        <label>
+          <span>من صيدلية (المصدر)</span>
+          <input id="case-source-branch" type="text" placeholder="مثال: 1251 أو 741" />
+        </label>
+        <label>
+          <span>OTP المصدر</span>
+          <input id="case-source-otp" type="text" class="mono" placeholder="مثال: 2148" />
+        </label>
+        <label>
+          <span>إلى صيدلية (الوجهة)</span>
+          <input id="case-dest-branch" type="text" placeholder="مثال: 66" />
+        </label>
+        <label>
+          <span>OTP الوجهة</span>
+          <input id="case-dest-otp" type="text" class="mono" placeholder="مثال: 7780" />
+        </label>
+      </div>
+      <label style="display:block;margin-top:10px;">
+        <span>رابط الطلب (اختياري)</span>
+        <input id="case-order-url" type="text" dir="ltr" placeholder="https://dawaa.link/drs/..." />
+      </label>
+
+      <div id="otp-selected-items-qty" class="otp-items-qty"></div>
+
+      <button type="button" class="btn-primary full-w" id="save-case-btn">حفظ الـ Case والـ OTP</button>
+    </div>
+  </div>
+
+  <!-- Report & WhatsApp Modal -->
+  <div id="report-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>تقرير الصيدلية — الحالات والأصناف المتبقية</strong>
+        <button type="button" class="icon-btn" id="close-report-btn"><i data-lucide="x"></i></button>
+      </div>
+      <textarea id="report-preview-text" rows="11" readonly></textarea>
+      <div class="modal-actions-row">
+        <button type="button" class="btn-outline" id="copy-report-btn">
+          <i data-lucide="copy"></i>
+          <span>نسخ التقرير</span>
+        </button>
+        <a id="whatsapp-report-link" href="#" target="_blank" rel="noopener" class="btn-whatsapp">
+          <i data-lucide="message-circle"></i>
+          <span>إرسال واتساب للصيدلية</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="data/pharmacies.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
