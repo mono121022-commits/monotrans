@@ -437,14 +437,24 @@ if (document.readyState === 'loading') {
     badge.textContent = 'جاري التحقق من المندوب المسؤول...';
 
     const bStr = normBranch(branchNum);
+    const parseBranches = (val) => {
+      if (Array.isArray(val)) return val.map(normBranch);
+      if (typeof val === 'string') {
+        try { const p = JSON.parse(val); if (Array.isArray(p)) return p.map(normBranch); } catch (_) {}
+      }
+      return [];
+    };
+
     if (sb) {
       try {
-        const { data } = await sb.from('couriers').select('courier_code, name, assigned_branches');
-        if (Array.isArray(data)) {
-          data.forEach(saveCourierToDir);
-          assignedCouriersForBranch = data.filter((c) =>
-            Array.isArray(c.assigned_branches) && c.assigned_branches.map(normBranch).includes(bStr)
-          );
+        const timeout = new Promise((res) => setTimeout(() => res({ data: null }), 4000));
+        const res = await Promise.race([
+          sb.from('couriers').select('courier_code, name, assigned_branches'),
+          timeout
+        ]);
+        if (res && Array.isArray(res.data)) {
+          res.data.forEach(saveCourierToDir);
+          assignedCouriersForBranch = res.data.filter((c) => parseBranches(c.assigned_branches).includes(bStr));
         }
       } catch (_) {}
     }
@@ -452,9 +462,7 @@ if (document.readyState === 'loading') {
     if (assignedCouriersForBranch.length === 0) {
       try {
         const dir = JSON.parse(localStorage.getItem(LS_COURIERS_DIR) || '{}');
-        assignedCouriersForBranch = Object.values(dir).filter((c) =>
-          Array.isArray(c.assigned_branches) && c.assigned_branches.map(normBranch).includes(bStr)
-        );
+        assignedCouriersForBranch = Object.values(dir).filter((c) => parseBranches(c.assigned_branches).includes(bStr));
       } catch (_) {}
     }
 
@@ -473,7 +481,6 @@ if (document.readyState === 'loading') {
 
   function selectActivePharmacy(branchObj) {
     activeBranch = branchObj;
-    $('ph-branch-search').value = `${branchObj.t} (#${branchObj.b})`;
     $('ph-selected-title').textContent = `${branchObj.t} — فرع #${branchObj.b}`;
     $('ph-selected-addr').textContent = `${branchObj.c} · ${branchObj.a}`;
     $('ph-selected-map').href = branchObj.m || `https://www.google.com/maps/search/?api=1&query=${branchObj.lat},${branchObj.lng}`;
@@ -483,18 +490,6 @@ if (document.readyState === 'loading') {
     loadPharmacyIncoming();
     loadPharmacyHistory();
   }
-
-  bindBranchSearch('ph-branch-search', 'ph-branch-dropdown', selectActivePharmacy);
-
-  $('ph-manual-branch-btn').addEventListener('click', () => {
-    const num = prompt('أدخل رقم الصيدلية الجديد:');
-    if (!num || !num.trim()) return;
-    const obj = saveCustomBranch(num.trim());
-    if (obj) {
-      selectActivePharmacy(obj);
-      showToast(`تم اختيار فرع #${obj.b}`);
-    }
-  });
 
   // Pharmacy Tabs
   document.querySelectorAll('[data-ph-tab]').forEach((btn) => {
@@ -1015,22 +1010,25 @@ if (document.readyState === 'loading') {
     showToast('تم مسح المسودة');
   });
 
-  $('ph-submit-order-btn').addEventListener('click', async () => {
+  async function sendDraftOrder(mode) {
     if (!activeBranch) return showToast('اختر رقم الصيدلية أولاً');
     if (draftOrderItems.length === 0) return showToast('أضف صنفاً واحداً على الأقل قبل الإرسال');
-    const targetType = $('ph-draft-target-type') ? $('ph-draft-target-type').value : 'both';
     const orderSourceBranch = normBranch($('ph-draft-source-branch') ? $('ph-draft-source-branch').value : '');
-    if (targetType === 'pharmacy' && !orderSourceBranch && draftOrderItems.every((x) => !x.sourceBranch)) {
-      return showToast('أدخل رقم الصيدلية المحددة المطلوب منها الطلب');
+    if (mode === 'pharmacy' && !orderSourceBranch && draftOrderItems.every((x) => !x.sourceBranch)) {
+      return showToast('أدخل رقم الصيدلية المطلوب منها الطلب أولاً');
     }
 
-    const btn = $('ph-submit-order-btn');
-    btn.disabled = true;
+    const courierBtn = $('ph-send-courier-btn');
+    const phBtn = $('ph-send-pharmacies-btn');
+    if (courierBtn) courierBtn.disabled = true;
+    if (phBtn) phBtn.disabled = true;
+
     const orderCode = draftOrderCode || await computeNextOrderCode(activeBranch.b);
     const courierCode = assignedCouriersForBranch.length > 0 ? assignedCouriersForBranch[0].courier_code : null;
 
     for (const item of draftOrderItems) {
       const itemSource = normBranch(item.sourceBranch || orderSourceBranch);
+      const targetType = mode === 'pharmacy' ? 'pharmacy' : (itemSource ? 'both' : 'courier');
       await upsertOrMergePendingRequest({
         id: crypto.randomUUID ? crypto.randomUUID() : `req-${Date.now()}-${item.code}`,
         order_code: orderCode,
@@ -1055,12 +1053,19 @@ if (document.readyState === 'loading') {
     if ($('ph-draft-source-branch')) $('ph-draft-source-branch').value = '';
     saveDraftOrderForBranch();
     renderDraftOrder();
-    btn.disabled = false;
-    showToast(`تم إرسال الطلب (${orderCode}) بنجاح`);
+    if (courierBtn) courierBtn.disabled = false;
+    if (phBtn) phBtn.disabled = false;
+
+    showToast(mode === 'pharmacy'
+      ? `تم إرسال الطلب (${orderCode}) للصيدليات المحددة بنجاح`
+      : `تم إرسال الطلب (${orderCode}) للمندوب والصيدليات المحددة`);
     loadPharmacyHistory();
     loadPharmacyIncoming();
     refreshKPIs();
-  });
+  }
+
+  if ($('ph-send-courier-btn')) $('ph-send-courier-btn').addEventListener('click', () => sendDraftOrder('courier'));
+  if ($('ph-send-pharmacies-btn')) $('ph-send-pharmacies-btn').addEventListener('click', () => sendDraftOrder('pharmacy'));
 
   $('med-results-grid').addEventListener('click', async (e) => {
     const zoomEl = e.target.closest('[data-zoom-src]');
@@ -1708,6 +1713,68 @@ if (document.readyState === 'loading') {
 
   if (window.lucide) lucide.createIcons();
 
+  // ==================== NOTIFICATIONS, CAMERA & CHIME SOUND ====================
+  function playIncomingChime() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const notes = [1046.5, 1318.5, 1568.0]; // C6 -> E6 -> G6
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + i * 0.11);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.11 + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + i * 0.11);
+        osc.stop(ctx.currentTime + i * 0.11 + 0.36);
+      });
+    } catch (_) {}
+  }
+
+  async function requestBrowserPermissions(withCamera = false) {
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { await Notification.requestPermission(); } catch (_) {}
+    }
+    if (withCamera && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        stream.getTracks().forEach((t) => t.stop());
+      } catch (_) {}
+    }
+  }
+
+  if ($('enable-alerts-btn')) {
+    $('enable-alerts-btn').addEventListener('click', async () => {
+      await requestBrowserPermissions(true);
+      playIncomingChime();
+      const nStatus = 'Notification' in window ? Notification.permission : 'unsupported';
+      showToast(nStatus === 'granted' ? 'تم تفعيل الإشعارات والصوت والكاميرا بنجاح' : 'تم تفعيل الصوت والكاميرا (تأكد من السماح بالإشعارات في المتصفح)');
+    });
+  }
+
+  // Request Notification permission on first user click/tap anywhere
+  const oncePerm = () => {
+    requestBrowserPermissions(false);
+    document.removeEventListener('pointerdown', oncePerm);
+  };
+  document.addEventListener('pointerdown', oncePerm, { once: true });
+
+  function notifyIncomingRequest(row) {
+    playIncomingChime();
+    const msg = `طلب جديد من صيدلية #${row.dest_branch}: ${row.item_name} (الكمية: ${row.qty_requested})`;
+    showToast(msg);
+    if ('Notification' in window && Notification.permission === 'granted') {
+      try {
+        new Notification('MONO TRANSFERS — طلب دواء جديد', { body: msg });
+      } catch (_) {}
+    }
+  }
+
   // ==================== SUPABASE REALTIME LIVE SYNC ====================
   function initRealtimeSync() {
     if (!sb || typeof sb.channel !== 'function') return;
@@ -1715,7 +1782,11 @@ if (document.readyState === 'loading') {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'couriers' }, () => {
         if (activeBranch) resolveBranchCourier(activeBranch.b);
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transfer_requests' }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transfer_requests' }, (payload) => {
+        const row = payload && payload.new;
+        if (activeBranch && row && normBranch(row.source_branch) === normBranch(activeBranch.b) && row.status === 'pending') {
+          notifyIncomingRequest(row);
+        }
         if ($('view-courier')?.classList.contains('active')) renderCourierDashboard();
         if ($('view-pharmacy')?.classList.contains('active') && activeBranch) {
           loadPharmacyHistory();

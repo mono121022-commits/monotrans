@@ -147,7 +147,7 @@
         <div class="panel-head">
           <div>
             <h2>بوابة الصيدلية — طلب تنقلات</h2>
-            <p class="muted">ابحث برقم الصيدلية أو المدينة، أو أضف رقم صيدلية جديد يدوياً</p>
+            <p class="muted">ابحث عن الأصناف وأضفها للطلب، أو راجع الطلبات المطلوبة من صيدليتك</p>
           </div>
           <div class="tabs">
             <button type="button" class="tab-btn active" data-ph-tab="request">طلب جديد</button>
@@ -156,28 +156,22 @@
           </div>
         </div>
 
-        <div class="branch-picker-row">
-          <div class="search-select-wrap">
-            <i data-lucide="search"></i>
-            <input id="ph-branch-search" type="text" placeholder="ابحث برقم الصيدلية أو الاسم أو المدينة (مثال: 66 أو العقربية)..." autocomplete="off" />
-            <div id="ph-branch-dropdown" class="dropdown-list"></div>
-          </div>
-          <button type="button" class="btn-outline" id="ph-manual-branch-btn">
-            <i data-lucide="plus"></i>
-            <span>صيدلية جديدة يدوياً</span>
-          </button>
-        </div>
-
         <div id="ph-selected-banner" class="selected-branch-banner hidden">
           <div>
             <strong id="ph-selected-title"></strong>
             <span id="ph-selected-addr" class="muted"></span>
             <div id="ph-courier-badge" class="courier-assigned-pill"></div>
           </div>
-          <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map">
-            <i data-lucide="map-pin"></i>
-            <span>اللوكيشن</span>
-          </a>
+          <div class="head-actions">
+            <button type="button" class="btn-outline" id="enable-alerts-btn" title="تفعيل إشعارات الطلبات الجديدة والكاميرا">
+              <i data-lucide="bell-ring"></i>
+              <span>تفعيل الإشعارات</span>
+            </button>
+            <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map">
+              <i data-lucide="map-pin"></i>
+              <span>اللوكيشن</span>
+            </a>
+          </div>
         </div>
       </div>
 
@@ -195,25 +189,22 @@
                 <i data-lucide="trash-2"></i>
                 <span>مسح الكل</span>
               </button>
-              <button type="button" class="btn-primary" id="ph-submit-order-btn">
+              <button type="button" class="btn-dark" id="ph-send-pharmacies-btn">
+                <i data-lucide="store"></i>
+                <span>إرسال للصيدليات المحددة</span>
+              </button>
+              <button type="button" class="btn-primary" id="ph-send-courier-btn">
                 <i data-lucide="send"></i>
-                <span>إرسال الطلب</span>
+                <span>إرسال للمندوب</span>
               </button>
             </div>
           </div>
           <div class="draft-target-bar">
             <label>
-              <span>جهة الإرسال:</span>
-              <select id="ph-draft-target-type">
-                <option value="both" selected>المندوب + الصيدلية المحددة</option>
-                <option value="courier">للمندوب فقط</option>
-                <option value="pharmacy">لصيدلية محددة فقط (تحضير مسبق)</option>
-              </select>
-            </label>
-            <label>
               <span>من صيدلية رقم (اختياري للطلب كله):</span>
               <input id="ph-draft-source-branch" type="text" class="mono" placeholder="مثال: 741" />
             </label>
+            <span class="muted" style="font-size:0.78rem;">ملاحظة: أي صنف محدد له «من صيدلية #» يصل تلقائياً لتلك الصيدلية أيضاً.</span>
           </div>
           <div id="ph-draft-list" class="courier-items-list"></div>
         </div>
