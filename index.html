@@ -55,6 +55,9 @@
 
       <div class="topbar-actions">
         <span id="topbar-session-badge" class="pill-btn hidden"></span>
+        <button type="button" class="icon-btn icon-btn-lg hidden" id="open-settings-btn" title="الإعدادات والملف الشخصي" aria-label="الإعدادات">
+          <i data-lucide="settings"></i>
+        </button>
         <button type="button" class="icon-btn icon-btn-lg hidden" id="topbar-logout-btn" title="تسجيل خروج" aria-label="تسجيل خروج">
           <i data-lucide="log-out"></i>
         </button>
@@ -109,7 +112,7 @@
               <button type="button" class="tab-btn" data-cr-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
             </div>
             <div class="head-actions" style="gap:6px;">
-              <button type="button" class="icon-btn icon-btn-lg" id="manage-branches-btn" title="تعديل صيدلياتي" aria-label="تعديل صيدلياتي">
+              <button type="button" class="icon-btn icon-btn-lg" id="manage-branches-btn" title="تعديل صيدلياتي" aria-label="تعديل صيدلياتي" style="display:none;">
                 <i data-lucide="settings-2"></i>
               </button>
             </div>
@@ -466,6 +469,37 @@
   </main>
 
   <!-- ==================== MODALS ==================== -->
+  <!-- Profile & Avatar Settings Modal -->
+  <div id="settings-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="settings-modal-title">إعدادات الحساب والأفاتار</strong>
+        <button type="button" class="icon-btn" id="close-settings-btn"><i data-lucide="x"></i></button>
+      </div>
+      <label class="login-field" style="margin-bottom:12px;">
+        <span id="settings-name-label">الاسم الظاهر</span>
+        <input id="settings-name-input" type="text" placeholder="اكتب الاسم..." />
+      </label>
+      <div style="margin-bottom:14px;">
+        <span id="settings-avatar-label" style="display:block;font-weight:700;font-size:0.86rem;margin-bottom:8px;">اختر صورة الأفاتار (التوصيل / الصيدلية)</span>
+        <div id="settings-avatar-grid" class="avatar-picker-grid"></div>
+      </div>
+      <div id="settings-courier-branches-section" class="hidden" style="margin-bottom:14px;padding-top:12px;border-top:1px dashed var(--border);">
+        <span style="display:block;font-weight:800;font-size:0.9rem;margin-bottom:8px;">تعديل صيدلياتي</span>
+        <div class="branch-picker-row">
+          <div class="search-select-wrap">
+            <i data-lucide="search"></i>
+            <input id="courier-add-branch-input" type="text" placeholder="أضف فرع من القائمة أو اكتب رقم صيدلية جديد..." autocomplete="off" />
+            <div id="courier-branch-dropdown" class="dropdown-list"></div>
+          </div>
+          <button type="button" class="btn-primary" id="courier-add-manual-btn">إضافة</button>
+        </div>
+        <div id="courier-assigned-chips" class="assigned-chips"></div>
+      </div>
+      <button type="button" class="btn-primary full-w" id="save-settings-btn">حفظ الإعدادات</button>
+    </div>
+  </div>
+
   <!-- Swipeable Item Gallery Modal (Mobile & Desktop) -->
   <div id="swipe-gallery-modal" class="modal hidden" aria-hidden="true">
     <div class="modal-box swipe-modal-box">
@@ -514,24 +548,8 @@
     </div>
   </div>
 
-  <!-- Manage Courier Pharmacies Modal -->
-  <div id="branches-modal" class="modal hidden" aria-hidden="true">
-    <div class="modal-box">
-      <div class="modal-head">
-        <strong>تعديل صيدلياتي</strong>
-        <button type="button" class="icon-btn" id="close-branches-btn"><i data-lucide="x"></i></button>
-      </div>
-      <div class="branch-picker-row">
-        <div class="search-select-wrap">
-          <i data-lucide="search"></i>
-          <input id="courier-add-branch-input" type="text" placeholder="أضف فرع من القائمة أو اكتب رقم صيدلية جديد..." autocomplete="off" />
-          <div id="courier-branch-dropdown" class="dropdown-list"></div>
-        </div>
-        <button type="button" class="btn-primary" id="courier-add-manual-btn">إضافة</button>
-      </div>
-      <div id="courier-assigned-chips" class="assigned-chips"></div>
-    </div>
-  </div>
+  <!-- Manage Courier Pharmacies Modal (Legacy container, moved into Settings) -->
+  <div id="branches-modal" class="modal hidden" aria-hidden="true"></div>
 
   <!-- Assign OTP / Case Modal (with DRS SMS Auto-Parser) -->
   <div id="otp-modal" class="modal hidden" aria-hidden="true">

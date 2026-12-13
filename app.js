@@ -411,16 +411,30 @@ if (document.readyState === 'loading') {
   }
 
   // ==================== NAVIGATION, LOGIN GATE & THEME ====================
+  function getActiveAvatar() {
+    if (courierProfile && $('view-courier')?.classList.contains('active')) {
+      return courierProfile.avatar || '🚚';
+    }
+    if (activeBranch) {
+      return localStorage.getItem(`mono_tr_ph_avatar_${activeBranch.b}`) || '🏥';
+    }
+    return '';
+  }
+
   function updateTopbarSession(label) {
     const badge = $('topbar-session-badge');
     const logoutBtn = $('topbar-logout-btn');
+    const settingsBtn = $('open-settings-btn');
     if (label) {
-      badge.textContent = label;
+      const av = getActiveAvatar();
+      badge.textContent = av ? `${av} ${label}` : label;
       badge.classList.remove('hidden');
       logoutBtn.classList.remove('hidden');
+      if (settingsBtn) settingsBtn.classList.remove('hidden');
     } else {
       badge.classList.add('hidden');
       logoutBtn.classList.add('hidden');
+      if (settingsBtn) settingsBtn.classList.add('hidden');
     }
   }
 
@@ -570,39 +584,110 @@ if (document.readyState === 'loading') {
     return new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   }
 
-  async function fetch30DayData() {
-    const cutoff = thirtyDaysAgoIso();
-    let reqs = [];
-    let cases = [];
-    if (sb) {
-      try {
-        const [rRes, cRes] = await Promise.all([
-          sb.from('transfer_requests').select('*').gte('created_at', cutoff).order('created_at', { ascending: false }),
-          sb.from('transfer_cases').select('*').gte('created_at', cutoff).order('created_at', { ascending: false })
-        ]);
-        if (!rRes.error && rRes.data) reqs = rRes.data;
-        if (!cRes.error && cRes.data) cases = cRes.data;
-      } catch (e) {
-        console.warn('Supabase fallback to local cache:', e);
+  function escHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function safeUrl(url, fallback = '#') {
+    const raw = String(url || '').trim();
+    if (!raw) return fallback;
+    if (/^(https?:\/\/|data:image\/(png|jpeg|jpg|webp|svg\+xml);)/i.test(raw)) return escHtml(raw);
+    return fallback;
+  }
+
+  let _fetchInFlight = null;
+  let _lastFetchTs = 0;
+  let _lastFetchScope = '';
+
+  async function fetch30DayData(force = false) {
+    const isCr = Boolean(courierProfile && ($('view-courier')?.classList.contains('active') || !activeBranch));
+    const isPh = Boolean(activeBranch && !isCr);
+    const myB = isPh ? normBranch(activeBranch.b) : '';
+    const crBranches = isCr ? (courierProfile.assigned_branches || []).map(normBranch).filter(Boolean) : [];
+    const scopeKey = isPh ? `PH:${myB}` : (isCr ? `CR:${crBranches.join(',')}` : 'ALL');
+
+    const now = Date.now();
+    if (!force && _fetchInFlight && _lastFetchScope === scopeKey) {
+      return _fetchInFlight;
+    }
+    if (!force && _lastFetchScope === scopeKey && (now - _lastFetchTs) < 2000 && (allRequests30d.length > 0 || allCases30d.length > 0)) {
+      return;
+    }
+
+    _lastFetchScope = scopeKey;
+    _fetchInFlight = (async () => {
+      const cutoff = thirtyDaysAgoIso();
+      let reqs = [];
+      let cases = [];
+      if (sb) {
+        try {
+          if (isCr && crBranches.length === 0) {
+            allRequests30d = [];
+            allCases30d = [];
+            _lastFetchTs = Date.now();
+            return;
+          }
+          let rQ = sb.from('transfer_requests').select('*').gte('created_at', cutoff).order('created_at', { ascending: false });
+          let cQ = sb.from('transfer_cases').select('*').gte('created_at', cutoff).order('created_at', { ascending: false });
+
+          if (isPh && myB) {
+            rQ = rQ.or(`dest_branch.eq.${myB},source_branch.eq.${myB}`);
+            cQ = cQ.or(`dest_branch.eq.${myB},source_branch.eq.${myB}`);
+          } else if (isCr && crBranches.length > 0) {
+            rQ = rQ.in('dest_branch', crBranches);
+            cQ = cQ.in('dest_branch', crBranches);
+          }
+
+          const [rRes, cRes] = await Promise.all([rQ, cQ]);
+          if (!rRes.error && rRes.data) reqs = rRes.data;
+          if (!cRes.error && cRes.data) cases = cRes.data;
+        } catch (e) {
+          console.warn('Supabase fallback to local cache:', e);
+        }
       }
+      if (reqs.length === 0) {
+        const localR = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]');
+        reqs = localR.filter((r) => r.created_at >= cutoff);
+      }
+      if (cases.length === 0) {
+        const localC = JSON.parse(localStorage.getItem(LS_LOCAL_CASES) || '[]');
+        cases = localC.filter((c) => c.created_at >= cutoff);
+      }
+      allRequests30d = reqs;
+      allCases30d = cases;
+      _lastFetchTs = Date.now();
+    })();
+
+    try {
+      await _fetchInFlight;
+    } finally {
+      _fetchInFlight = null;
     }
-    if (reqs.length === 0) {
-      const localR = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]');
-      reqs = localR.filter((r) => r.created_at >= cutoff);
-    }
-    if (cases.length === 0) {
-      const localC = JSON.parse(localStorage.getItem(LS_LOCAL_CASES) || '[]');
-      cases = localC.filter((c) => c.created_at >= cutoff);
-    }
-    allRequests30d = reqs;
-    allCases30d = cases;
   }
 
   async function refreshKPIs() {
-    await fetch30DayData();
     $('kpi-branches').textContent = PHARMACIES.length || 969;
-    $('kpi-pending').textContent = allRequests30d.filter((r) => r.status !== 'fulfilled').length;
-    $('kpi-cases').textContent = allCases30d.length;
+    const cutoff = thirtyDaysAgoIso();
+    if (sb) {
+      try {
+        const [rCnt, cCnt] = await Promise.all([
+          sb.from('transfer_requests').select('id', { count: 'exact', head: true }).gte('created_at', cutoff).neq('status', 'fulfilled').neq('status', 'not_found'),
+          sb.from('transfer_cases').select('id', { count: 'exact', head: true }).gte('created_at', cutoff)
+        ]);
+        if (typeof rCnt.count === 'number') $('kpi-pending').textContent = rCnt.count;
+        if (typeof cCnt.count === 'number') $('kpi-cases').textContent = cCnt.count;
+        return;
+      } catch (_) {}
+    }
+    const localR = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]').filter((r) => r.created_at >= cutoff);
+    const localC = JSON.parse(localStorage.getItem(LS_LOCAL_CASES) || '[]').filter((c) => c.created_at >= cutoff);
+    $('kpi-pending').textContent = localR.filter((r) => r.status !== 'fulfilled' && r.status !== 'not_found').length;
+    $('kpi-cases').textContent = localC.length;
   }
 
   // ==================== PHARMACY SEARCH DROPDOWN ====================
@@ -617,7 +702,7 @@ if (document.readyState === 'loading') {
       ).slice(0, 35);
 
       if (matches.length === 0) {
-        dd.innerHTML = `<div class="dropdown-item"><span>غير موجود في القائمة — اضغط إضافة يدوية لرقم "${q}"</span></div>`;
+        dd.innerHTML = `<div class="dropdown-item"><span>غير موجود في القائمة — اضغط إضافة يدوية لرقم "${escHtml(q)}"</span></div>`;
       } else {
         dd.innerHTML = matches.map((p) => `
           <div class="dropdown-item" data-branch="${p.b}">
@@ -1102,8 +1187,8 @@ if (document.readyState === 'loading') {
 
   function formatItemTitleHtml(code, fallbackName) {
     const m = masterBarcodeMap.get(String(code || ''));
-    const en = (m && m.e) || fallbackName || `صنف #${code}`;
-    const ar = (m && m.a) || '';
+    const en = escHtml((m && m.e) || fallbackName || `صنف #${code}`);
+    const ar = escHtml((m && m.a) || '');
     return `
       <strong dir="ltr" style="display:block;text-align:start;">${en}</strong>
       ${ar && ar !== en ? `<div class="med-en-name" dir="auto">${ar}</div>` : ''}
@@ -1749,7 +1834,7 @@ if (document.readyState === 'loading') {
     });
   }
 
-  wireRefreshWithFeedback('refresh-ph-incoming', loadPharmacyIncoming);
+  wireRefreshWithFeedback('refresh-ph-incoming', async () => { await fetch30DayData(true); await loadPharmacyIncoming(); });
   if ($('ph-incoming-list')) {
     $('ph-incoming-list').addEventListener('click', async (e) => {
       const zoomEl = e.target.closest('[data-zoom-src]');
@@ -1787,6 +1872,8 @@ if (document.readyState === 'loading') {
   }
 
   let phHistoryShowAllOrders = false;
+  const phDeckIndexMap = new Map();
+  let phHistoryViewMode = 'deck'; // 'deck' (default) | 'list'
 
   async function loadPharmacyHistory() {
     const list = $('ph-history-list');
@@ -1902,7 +1989,7 @@ if (document.readyState === 'loading') {
         ? `${t('today')} (${dayKey})`
         : (dayKey === yestKey ? `${t('yesterday')} (${dayKey})` : new Date(dayKey).toLocaleDateString(fmtLocale(), { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' }));
 
-      const rowsHtml = dayRows.map((r) => {
+      const buildPhItemMeta = (r) => {
         const oKey = r.order_code || `BATCH-${(r.created_at || '').slice(0, 16)}`;
         const reqQty = Number(r.qty_requested) || 1;
         const fulQty = Number(r.qty_fulfilled) || 0;
@@ -1918,9 +2005,7 @@ if (document.readyState === 'loading') {
         if (r.status === 'fulfilled') statusTxt = t('status_fulfilled');
         else if (r.status === 'not_found') {
           statusTxt = fulQty > 0
-            ? (currentLang === 'en'
-              ? `Prepared ${fulQty}, missing ${remQty} not found (${t('status_closed')})`
-              : `تم تحضير ${fulQty} وناقص ${remQty} لم يجده المندوب (مغلق)`)
+            ? (currentLang === 'en' ? `Prepared ${fulQty}, missing ${remQty} not found (${t('status_closed')})` : `تم تحضير ${fulQty} وناقص ${remQty} لم يجده المندوب (مغلق)`)
             : `${t('status_not_found')} (${t('status_closed')})`;
         } else if (r.status === 'prepared') {
           statusTxt = currentLang === 'en'
@@ -1965,36 +2050,87 @@ if (document.readyState === 'loading') {
             }).join('')}
           </div>
         ` : '';
+        return { oKey, statusKey, badgeCls, statusTxt, routeLabel, routePillCls, timeStr, deliveryStripHtml };
+      };
 
-        return `
-          <div class="history-card status-${statusKey}" data-order-key="${oKey}" data-item-card-id="${r.id}">
-            <div class="history-card-top">
-              <div class="history-card-main">
-                <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
-                  data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
-                <div class="item-row-info">
-                  ${formatItemTitleHtml(r.item_code, r.item_name)}
-                  ${buildQtyBoxesAndProgressHtml(r)}
-                </div>
-              </div>
-              <div class="history-card-actions">
-                <span class="badge ${badgeCls}" ${r.status === 'prepared' && r.source_otp ? `data-copy-otp="${r.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${statusTxt}${r.status === 'prepared' && r.source_otp ? ' 📋' : ''}</span>
-                <button type="button" class="btn-danger-outline del-req-btn" data-del-req="${r.id}" title="${t('delete')}">${t('delete')}</button>
+      const deckId = `ph-deck-${dayKey}`;
+      let bodyHtml = '';
+      if (phHistoryViewMode === 'deck') {
+        const curIdx = Math.min(dayRows.length - 1, Math.max(0, phDeckIndexMap.get(deckId) || 0));
+        phDeckIndexMap.set(deckId, curIdx);
+        const r = dayRows[curIdx];
+        const m = buildPhItemMeta(r);
+        bodyHtml = `
+          <div class="inline-swipe-deck" data-ph-deck-id="${deckId}" data-order-key="${m.oKey}" data-item-card-id="${r.id}">
+            <div class="inline-deck-topbar">
+              <strong class="mono">${curIdx + 1} / ${dayRows.length}</strong>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="badge ${m.badgeCls}" ${r.status === 'prepared' && r.source_otp ? `data-copy-otp="${r.source_otp}"` : ''}>${m.statusTxt}${r.status === 'prepared' && r.source_otp ? ' 📋' : ''}</span>
+                <button type="button" class="btn-danger-outline del-req-btn" data-del-req="${r.id}">${t('delete')}</button>
               </div>
             </div>
-            ${deliveryStripHtml}
-            <div class="history-meta-grid">
-              ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
-              <span class="history-meta-pill mono">${t('code_lbl')}: <b>#${r.item_code}</b></span>
-              <span class="history-meta-pill">🕒 <b>${timeStr}</b></span>
-              <span class="history-meta-pill ${routePillCls}" dir="auto">${routeLabel}</span>
+            <div class="inline-deck-stage" data-ph-deck-stage="${deckId}">
+              ${dayRows.length > 1 ? `<button type="button" class="swipe-nav-btn prev" data-ph-deck-nav="${deckId}" data-dir="-1">‹</button>` : ''}
+              <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+              ${dayRows.length > 1 ? `<button type="button" class="swipe-nav-btn next" data-ph-deck-nav="${deckId}" data-dir="1">›</button>` : ''}
             </div>
+            <div class="inline-deck-info">
+              ${formatItemTitleHtml(r.item_code, r.item_name)}
+              ${buildQtyBoxesAndProgressHtml(r)}
+              ${m.deliveryStripHtml}
+              <div class="history-meta-grid">
+                ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
+                <span class="history-meta-pill mono">${t('code_lbl')}: <b>#${r.item_code}</b></span>
+                <span class="history-meta-pill">🕒 <b>${m.timeStr}</b></span>
+                <span class="history-meta-pill ${m.routePillCls}" dir="auto">${m.routeLabel}</span>
+              </div>
+            </div>
+            ${dayRows.length > 1 ? `
+              <div class="swipe-thumbs-strip">
+                ${dayRows.map((it, idx) => `
+                  <button type="button" class="swipe-thumb-card ${idx === curIdx ? 'active' : ''}" data-ph-deck-jump="${deckId}" data-idx="${idx}">
+                    <img src="${it.item_image || formatImgUrl(it.item_code)}" alt="${it.item_name}" />
+                    <span class="swipe-thumb-qty mono">Qty: ${it.qty_requested || 1}</span>
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
           </div>
         `;
-      }).join('');
+      } else {
+        bodyHtml = dayRows.map((r) => {
+          const m = buildPhItemMeta(r);
+          return `
+            <div class="history-card status-${m.statusKey}" data-order-key="${m.oKey}" data-item-card-id="${r.id}">
+              <div class="history-card-top">
+                <div class="history-card-main">
+                  <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                    data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+                  <div class="item-row-info">
+                    ${formatItemTitleHtml(r.item_code, r.item_name)}
+                    ${buildQtyBoxesAndProgressHtml(r)}
+                  </div>
+                </div>
+                <div class="history-card-actions">
+                  <span class="badge ${m.badgeCls}" ${r.status === 'prepared' && r.source_otp ? `data-copy-otp="${r.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${m.statusTxt}${r.status === 'prepared' && r.source_otp ? ' 📋' : ''}</span>
+                  <button type="button" class="btn-danger-outline del-req-btn" data-del-req="${r.id}" title="${t('delete')}">${t('delete')}</button>
+                </div>
+              </div>
+              ${m.deliveryStripHtml}
+              <div class="history-meta-grid">
+                ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
+                <span class="history-meta-pill mono">${t('code_lbl')}: <b>#${r.item_code}</b></span>
+                <span class="history-meta-pill">🕒 <b>${m.timeStr}</b></span>
+                <span class="history-meta-pill ${m.routePillCls}" dir="auto">${m.routeLabel}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
 
       return `
-        <div class="history-day-group">
+        <div class="history-day-group" data-day-key="${dayKey}">
           <div class="history-day-header ${isToday ? 'is-today' : ''}">
             <span>${dayLabel}</span>
             <div style="display:flex;align-items:center;gap:8px;">
@@ -2002,7 +2138,7 @@ if (document.readyState === 'loading') {
               <button type="button" class="btn-danger-outline del-day-btn" data-del-day="${dayKey}" data-del-branch="${activeBranch.b}">${t('delete_day')}</button>
             </div>
           </div>
-          ${rowsHtml}
+          ${bodyHtml}
         </div>
       `;
     }).join('');
@@ -2036,8 +2172,8 @@ if (document.readyState === 'loading') {
                   <span class="otp-box-dest mono" ${c.dest_otp ? `data-copy-otp="${c.dest_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${currentLang === 'en' ? `Dest OTP: ${c.dest_otp || '-'}` : `OTP الاستلام: ${c.dest_otp || '-'}`} ${c.dest_otp ? '📋' : ''}</span>
                   <span class="otp-box-src mono" ${c.source_otp ? `data-copy-otp="${c.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${currentLang === 'en' ? `Src OTP: ${c.source_otp || '-'}` : `OTP المصدر: ${c.source_otp || '-'}`} ${c.source_otp ? '📋' : ''}</span>
                 </div>
-                <div class="muted" style="font-size:0.76rem;">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
-                ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;align-self:flex-start;">${t('order_link')}</a>` : ''}
+                <div class="muted" style="font-size:0.76rem;">${(c.items_summary || []).map((x) => `${escHtml(x.name)} (×${Number(x.qty) || 1})`).join(' · ')}</div>
+                ${c.order_url ? `<a href="${safeUrl(c.order_url)}" target="_blank" rel="noopener" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;align-self:flex-start;">${t('order_link')}</a>` : ''}
               </div>
             `;
           }).join('')}
@@ -2089,9 +2225,18 @@ if (document.readyState === 'loading') {
       </details>
     ` : '';
 
-    list.innerHTML = visualStrip + premiumReportHtml + myPreparedHtml + list.innerHTML;
+    const viewToggleHtml = `
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button type="button" class="btn-outline" id="toggle-ph-view-mode" style="padding:5px 11px;font-size:0.78rem;">
+          ${phHistoryViewMode === 'deck'
+            ? (currentLang === 'en' ? '☰ List View' : '☰ عرض كقائمة')
+            : (currentLang === 'en' ? '🃏 Swipe View' : '🃏 عرض سويب')}
+        </button>
+      </div>
+    `;
+    list.innerHTML = visualStrip + premiumReportHtml + myPreparedHtml + viewToggleHtml + list.innerHTML;
   }
-  wireRefreshWithFeedback('refresh-ph-history', loadPharmacyHistory);
+  wireRefreshWithFeedback('refresh-ph-history', async () => { await fetch30DayData(true); await loadPharmacyHistory(); });
   if ($('ph-history-quick-orders')) {
     $('ph-history-quick-orders').addEventListener('click', (e) => {
       if (e.target.closest('#toggle-all-history-orders-btn')) {
@@ -2124,6 +2269,27 @@ if (document.readyState === 'loading') {
   }
 
   $('ph-history-list').addEventListener('click', async (e) => {
+    if (e.target.closest('#toggle-ph-view-mode')) {
+      phHistoryViewMode = phHistoryViewMode === 'deck' ? 'list' : 'deck';
+      loadPharmacyHistory();
+      return;
+    }
+    const phNav = e.target.closest('[data-ph-deck-nav]');
+    if (phNav) {
+      const did = phNav.dataset.phDeckNav;
+      const dir = Number(phNav.dataset.dir) || 1;
+      const thumbs = document.querySelectorAll(`[data-ph-deck-jump="${CSS.escape(did)}"]`).length;
+      const cur = phDeckIndexMap.get(did) || 0;
+      phDeckIndexMap.set(did, (cur + dir + Math.max(1, thumbs)) % Math.max(1, thumbs));
+      loadPharmacyHistory();
+      return;
+    }
+    const phJump = e.target.closest('[data-ph-deck-jump]');
+    if (phJump) {
+      phDeckIndexMap.set(phJump.dataset.phDeckJump, Number(phJump.dataset.idx) || 0);
+      loadPharmacyHistory();
+      return;
+    }
     const delOne = e.target.closest('.del-req-btn');
     if (delOne) {
       if (!confirm('هل تريد حذف هذا الصنف من السجل؟')) return;
@@ -2139,12 +2305,31 @@ if (document.readyState === 'loading') {
       const ids = allRequests30d
         .filter((r) => String(r.dest_branch) === String(br) && (r.created_at || '').slice(0, 10) === dayKey)
         .map((r) => r.id);
-      if (ids.length === 0 || !confirm(`هل تريد حذف جميع طلبات يوم ${dayKey} (${ids.length} صنف)؟`)) return;
-      await deleteRequestsByIds(ids);
-      loadPharmacyHistory();
-      refreshKPIs();
-    }
-  });
+    if (ids.length === 0 || !confirm(`هل تريد حذف جميع طلبات يوم ${dayKey} (${ids.length} صنف)؟`)) return;
+    await deleteRequestsByIds(ids);
+    loadPharmacyHistory();
+    refreshKPIs();
+  }
+});
+
+  let phSwipeStartX = 0;
+  $('ph-history-list').addEventListener('touchstart', (e) => {
+    phSwipeStartX = e.target.closest('[data-ph-deck-stage]') ? e.changedTouches[0].clientX : 0;
+  }, { passive: true });
+  $('ph-history-list').addEventListener('touchend', (e) => {
+    const stage = e.target.closest('[data-ph-deck-stage]');
+    if (!stage || !phSwipeStartX) return;
+    const dx = e.changedTouches[0].clientX - phSwipeStartX;
+    phSwipeStartX = 0;
+    if (Math.abs(dx) < 40) return;
+    const did = stage.dataset.phDeckStage;
+    const thumbs = document.querySelectorAll(`[data-ph-deck-jump="${CSS.escape(did)}"]`).length;
+    if (thumbs <= 1) return;
+    const dir = dx > 0 ? -1 : 1;
+    const cur = phDeckIndexMap.get(did) || 0;
+    phDeckIndexMap.set(did, (cur + dir + thumbs) % thumbs);
+    loadPharmacyHistory();
+  }, { passive: true });
 
   // ==================== FAST DUAL-ENGINE BARCODE SCANNER (Hardware BarcodeDetector + ZXing TRY_HARDER) ====================
   let scannerBoostTimer = null;
@@ -2318,14 +2503,116 @@ if (document.readyState === 'loading') {
     }
   }
 
-  $('manage-branches-btn').addEventListener('click', () => {
-    renderAssignedChips();
-    $('branches-modal').classList.remove('hidden');
-  });
-  $('close-branches-btn').addEventListener('click', () => {
-    $('branches-modal').classList.add('hidden');
-    renderCourierDashboard();
-  });
+  const SETTINGS_AVATARS = ['🚚', '🛵', '📦', '⚡', '🏥', '💊', '🩺', '⚕️', '🧬', '🦸‍♂️', '🌟', '🔥'];
+  let selectedSettingsAvatar = '🚚';
+
+  function openSettingsModal() {
+    const isCourier = $('view-courier')?.classList.contains('active') && courierProfile;
+    const isPh = $('view-pharmacy')?.classList.contains('active') && activeBranch;
+    if (!isCourier && !isPh) return;
+
+    const brSec = $('settings-courier-branches-section');
+    if (isCourier) {
+      $('settings-modal-title').textContent = currentLang === 'en' ? 'Courier Settings & Pharmacies' : 'إعدادات المندوب والصيدليات';
+      $('settings-name-label').textContent = currentLang === 'en' ? 'Courier Name' : 'اسم المندوب';
+      $('settings-name-input').value = courierProfile.name || '';
+      selectedSettingsAvatar = courierProfile.avatar || '🚚';
+      if (brSec) {
+        brSec.classList.remove('hidden');
+        renderAssignedChips();
+      }
+    } else {
+      $('settings-modal-title').textContent = currentLang === 'en' ? 'Pharmacy Settings & Avatar' : 'إعدادات الصيدلية والأفاتار';
+      $('settings-name-label').textContent = currentLang === 'en' ? 'Display Title (Optional)' : 'اسم العرض (اختياري)';
+      $('settings-name-input').value = localStorage.getItem(`mono_tr_ph_name_${activeBranch.b}`) || activeBranch.t || '';
+      selectedSettingsAvatar = localStorage.getItem(`mono_tr_ph_avatar_${activeBranch.b}`) || '🏥';
+      if (brSec) brSec.classList.add('hidden');
+    }
+
+    $('settings-avatar-grid').innerHTML = SETTINGS_AVATARS.map((av) => `
+      <button type="button" class="avatar-option-btn ${av === selectedSettingsAvatar ? 'active' : ''}" data-pick-avatar="${av}">${av}</button>
+    `).join('');
+    $('settings-modal').classList.remove('hidden');
+  }
+
+  if ($('open-settings-btn')) $('open-settings-btn').addEventListener('click', openSettingsModal);
+  if ($('close-settings-btn')) $('close-settings-btn').addEventListener('click', () => $('settings-modal').classList.add('hidden'));
+  if ($('settings-modal')) {
+    $('settings-modal').addEventListener('click', (e) => {
+      if (e.target === $('settings-modal')) $('settings-modal').classList.add('hidden');
+      const avBtn = e.target.closest('[data-pick-avatar]');
+      if (avBtn) {
+        selectedSettingsAvatar = avBtn.dataset.pickAvatar;
+        $('settings-avatar-grid').querySelectorAll('.avatar-option-btn').forEach((b) => b.classList.remove('active'));
+        avBtn.classList.add('active');
+      }
+    });
+  }
+
+  if ($('save-settings-btn')) {
+    $('save-settings-btn').addEventListener('click', async () => {
+      const isCourier = $('view-courier')?.classList.contains('active') && courierProfile;
+      const newName = $('settings-name-input').value.trim();
+
+      if (isCourier) {
+        courierProfile.name = newName;
+        courierProfile.avatar = selectedSettingsAvatar;
+        localStorage.setItem(LS_COURIER, JSON.stringify(courierProfile));
+        saveCourierToDir(courierProfile);
+        if (sb) {
+          try {
+            await sb.from('couriers').upsert([{
+              courier_code: courierProfile.courier_code,
+              name: courierProfile.name,
+              avatar: courierProfile.avatar,
+              assigned_branches: courierProfile.assigned_branches || [],
+              updated_at: new Date().toISOString()
+            }], { onConflict: 'courier_code' });
+          } catch (_) {
+            try {
+              await sb.from('couriers').upsert([{
+                courier_code: courierProfile.courier_code,
+                name: courierProfile.name,
+                assigned_branches: courierProfile.assigned_branches || [],
+                updated_at: new Date().toISOString()
+              }], { onConflict: 'courier_code' });
+            } catch (_) {}
+          }
+        }
+        $('courier-welcome').textContent = `${selectedSettingsAvatar} ${t('welcome_cr', { c: `${courierProfile.courier_code}${newName ? ` (${newName})` : ''}` })}`;
+        updateTopbarSession(t('cr_badge', { c: courierProfile.courier_code }));
+        renderCourierDashboard();
+      } else if (activeBranch) {
+        localStorage.setItem(`mono_tr_ph_avatar_${activeBranch.b}`, selectedSettingsAvatar);
+        if (newName) localStorage.setItem(`mono_tr_ph_name_${activeBranch.b}`, newName);
+        if (sb) {
+          try {
+            await sb.from('pharmacy_logins').upsert([{
+              branch_number: String(activeBranch.b),
+              title: activeBranch.t,
+              display_name: newName || activeBranch.t,
+              avatar: selectedSettingsAvatar,
+              last_login_at: new Date().toISOString()
+            }], { onConflict: 'branch_number' });
+          } catch (_) {}
+        }
+        $('ph-selected-title').textContent = `${selectedSettingsAvatar} ${newName || activeBranch.t} — فرع #${activeBranch.b}`;
+        updateTopbarSession(t('ph_badge', { b: activeBranch.b }));
+      }
+      $('settings-modal').classList.add('hidden');
+      showToast(currentLang === 'en' ? 'Settings saved ✓' : 'تم حفظ الإعدادات ✓');
+    });
+  }
+
+  if ($('manage-branches-btn')) {
+    $('manage-branches-btn').addEventListener('click', openSettingsModal);
+  }
+  if ($('close-branches-btn')) {
+    $('close-branches-btn').addEventListener('click', () => {
+      $('branches-modal').classList.add('hidden');
+      renderCourierDashboard();
+    });
+  }
 
   bindBranchSearch('courier-add-branch-input', 'courier-branch-dropdown', (bObj) => {
     if (!courierProfile.assigned_branches.includes(bObj.b)) {
@@ -2383,7 +2670,7 @@ if (document.readyState === 'loading') {
   let courierStatusFilter = 'ALL'; // ALL | NEEDS | CLEAR
 
   $('courier-branch-filter').addEventListener('change', renderCourierFilteredData);
-  wireRefreshWithFeedback('refresh-courier-btn', renderCourierDashboard);
+  wireRefreshWithFeedback('refresh-courier-btn', async () => { await fetch30DayData(true); await renderCourierDashboard(); });
 
   document.querySelector('.status-legend')?.addEventListener('click', (e) => {
     const needsBadge = e.target.closest('.dot-badge.needs');
@@ -2902,10 +3189,10 @@ if (document.readyState === 'loading') {
                     <span class="otp-box-src mono" ${c.source_otp ? `data-copy-otp="${c.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${srcOtpBox} ${c.source_otp ? '📋' : ''}</span>
                     <span class="otp-box-dest mono" ${c.dest_otp ? `data-copy-otp="${c.dest_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${destOtpBox} ${c.dest_otp ? '📋' : ''}</span>
                   </div>
-                  <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+                  <div class="muted">${(c.items_summary || []).map((x) => `${escHtml(x.name)} (×${Number(x.qty) || 1})`).join(' · ')}</div>
                 </div>
                 <div style="display:flex;gap:6px;align-items:center;">
-                  ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline">${t('order_link')}</a>` : ''}
+                  ${c.order_url ? `<a href="${safeUrl(c.order_url)}" target="_blank" rel="noopener" class="btn-outline">${t('order_link')}</a>` : ''}
                   <button type="button" class="btn-danger-outline del-case-btn" data-del-case="${c.id}">${t('delete')}</button>
                 </div>
               </div>
@@ -3515,10 +3802,10 @@ if (document.readyState === 'loading') {
           ${actionBtnHtml}
         </div>
         <div class="history-meta-grid" style="border-top:1px dashed var(--border);padding-top:10px;">
-          <span class="otp-box-src mono">FROM: #${data.fromBranch || '-'}${fromInfo ? ` (${fromInfo.c || fromInfo.t})` : ''}</span>
-          <span class="otp-box-dest mono">TO: #${data.toBranch || '-'}${toInfo ? ` (${toInfo.c || toInfo.t})` : ''}</span>
-          ${data.driverId ? `<span class="history-meta-pill mono">DRIVER ID: <b>${data.driverId}</b></span>` : ''}
-          ${data.driverMobile ? `<span class="history-meta-pill mono">MOBILE: <b>${data.driverMobile}</b></span>` : ''}
+          <span class="otp-box-src mono">FROM: #${escHtml(data.fromBranch || '-')}${fromInfo ? ` (${escHtml(fromInfo.c || fromInfo.t)})` : ''}</span>
+          <span class="otp-box-dest mono">TO: #${escHtml(data.toBranch || '-')}${toInfo ? ` (${escHtml(toInfo.c || toInfo.t)})` : ''}</span>
+          ${data.driverId ? `<span class="history-meta-pill mono">DRIVER ID: <b>${escHtml(data.driverId)}</b></span>` : ''}
+          ${data.driverMobile ? `<span class="history-meta-pill mono">MOBILE: <b>${escHtml(data.driverMobile)}</b></span>` : ''}
         </div>
       </div>
       <div class="courier-items-list">${itemsHtml}</div>
@@ -4187,6 +4474,12 @@ if (document.readyState === 'loading') {
   }
 
   // ==================== SUPABASE REALTIME LIVE SYNC ====================
+  let _rtTimer = null;
+  function scheduleRealtimeRefresh(fn) {
+    clearTimeout(_rtTimer);
+    _rtTimer = setTimeout(fn, 300);
+  }
+
   function initRealtimeSync() {
     if (!sb || typeof sb.channel !== 'function') return;
     sb.channel('mono-transfers-live')
@@ -4194,39 +4487,79 @@ if (document.readyState === 'loading') {
         if (activeBranch) resolveBranchCourier(activeBranch.b);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'transfer_requests' }, (payload) => {
-        const row = payload && payload.new;
-        if (activeBranch && row && normBranch(row.source_branch) === normBranch(activeBranch.b) && row.status === 'pending') {
-          notifyIncomingRequest(row);
+        const row = (payload && (payload.new || payload.old)) || {};
+        const dst = normBranch(row.dest_branch);
+        const src = normBranch(row.source_branch);
+        if (activeBranch && payload?.new && src === normBranch(activeBranch.b) && payload.new.status === 'pending') {
+          notifyIncomingRequest(payload.new);
         }
-        if ($('view-courier')?.classList.contains('active')) renderCourierDashboard();
-        if ($('view-pharmacy')?.classList.contains('active') && activeBranch) {
-          loadPharmacyHistory();
-          loadPharmacyIncoming();
+        if ($('view-courier')?.classList.contains('active') && courierProfile) {
+          const assigned = (courierProfile.assigned_branches || []).map(normBranch);
+          if (!dst || assigned.includes(dst)) {
+            scheduleRealtimeRefresh(() => fetch30DayData(true).then(renderCourierDashboard));
+          }
+        } else if ($('view-pharmacy')?.classList.contains('active') && activeBranch) {
+          const myB = normBranch(activeBranch.b);
+          if (!dst || dst === myB || src === myB) {
+            scheduleRealtimeRefresh(() => fetch30DayData(true).then(() => { loadPharmacyHistory(); loadPharmacyIncoming(); }));
+          }
+        } else if ($('view-landing')?.classList.contains('active')) {
+          scheduleRealtimeRefresh(refreshKPIs);
         }
-        if ($('view-landing')?.classList.contains('active')) refreshKPIs();
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transfer_cases' }, () => {
-        if ($('view-courier')?.classList.contains('active')) renderCourierDashboard();
-        if ($('view-landing')?.classList.contains('active')) refreshKPIs();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transfer_cases' }, (payload) => {
+        const row = (payload && (payload.new || payload.old)) || {};
+        const dst = normBranch(row.dest_branch);
+        const src = normBranch(row.source_branch);
+        if ($('view-courier')?.classList.contains('active') && courierProfile) {
+          const assigned = (courierProfile.assigned_branches || []).map(normBranch);
+          if (!dst || assigned.includes(dst)) {
+            scheduleRealtimeRefresh(() => fetch30DayData(true).then(renderCourierDashboard));
+          }
+        } else if ($('view-pharmacy')?.classList.contains('active') && activeBranch) {
+          const myB = normBranch(activeBranch.b);
+          if (!dst || dst === myB || src === myB) {
+            scheduleRealtimeRefresh(() => fetch30DayData(true).then(loadPharmacyHistory));
+          }
+        } else if ($('view-landing')?.classList.contains('active')) {
+          scheduleRealtimeRefresh(refreshKPIs);
+        }
       })
       .subscribe();
   }
   initRealtimeSync();
   applyLanguage();
 
-  // Auto-resume existing session if logged in
-  const savedPh = localStorage.getItem(LS_PHARMACY_SESSION);
-  const savedCr = localStorage.getItem(LS_COURIER);
-  if (savedPh) {
-    const bObj = JSON.parse(savedPh);
-    selectActivePharmacy(bObj);
-    updateTopbarSession(t('ph_badge', { b: bObj.b }));
-    switchView('pharmacy');
-  } else if (savedCr) {
-    const cObj = JSON.parse(savedCr);
-    updateTopbarSession(t('cr_badge', { c: cObj.courier_code }));
-    switchView('courier');
-  } else {
+  // Auto-resume existing session if logged in (with strict validation)
+  try {
+    const savedPh = localStorage.getItem(LS_PHARMACY_SESSION);
+    const savedCr = localStorage.getItem(LS_COURIER);
+    if (savedPh) {
+      const bObj = JSON.parse(savedPh);
+      if (bObj && normBranch(bObj.b)) {
+        const cleanBranch = getBranchInfo(normBranch(bObj.b));
+        selectActivePharmacy(cleanBranch);
+        updateTopbarSession(t('ph_badge', { b: cleanBranch.b }));
+        switchView('pharmacy');
+      } else {
+        localStorage.removeItem(LS_PHARMACY_SESSION);
+        refreshKPIs();
+      }
+    } else if (savedCr) {
+      const cObj = JSON.parse(savedCr);
+      if (cObj && cObj.courier_code) {
+        updateTopbarSession(t('cr_badge', { c: String(cObj.courier_code).trim() }));
+        switchView('courier');
+      } else {
+        localStorage.removeItem(LS_COURIER);
+        refreshKPIs();
+      }
+    } else {
+      refreshKPIs();
+    }
+  } catch (_) {
+    localStorage.removeItem(LS_PHARMACY_SESSION);
+    localStorage.removeItem(LS_COURIER);
     refreshKPIs();
   }
 })();
