@@ -1421,10 +1421,13 @@ if (document.readyState === 'loading') {
               data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
             <div class="item-row-info">
               ${formatItemTitleHtml(r.item_code, r.item_name)}
-              <div class="muted mono">#${r.item_code} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''}</div>
+              <div class="muted mono">#${r.item_code} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''} · 🕒 ${new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div>
               <div class="route-box" dir="auto">${routeLabel}</div>
             </div>
-            <span class="badge ${badgeCls}">${statusTxt}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="badge ${badgeCls}">${statusTxt}</span>
+              <button type="button" class="btn-danger-outline del-req-btn" data-del-req="${r.id}" title="حذف">حذف</button>
+            </div>
           </div>
         `;
       }).join('');
@@ -1433,7 +1436,10 @@ if (document.readyState === 'loading') {
         <div class="history-day-group">
           <div class="history-day-header">
             <span>${dayLabel}</span>
-            <span class="mono muted">${dayRows.length} صنف</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="mono muted">${dayRows.length} صنف</span>
+              <button type="button" class="btn-danger-outline del-day-btn" data-del-day="${dayKey}" data-del-branch="${activeBranch.b}">حذف اليوم</button>
+            </div>
           </div>
           ${rowsHtml}
         </div>
@@ -1442,33 +1448,130 @@ if (document.readyState === 'loading') {
   }
   $('refresh-ph-history').addEventListener('click', loadPharmacyHistory);
 
-  // ==================== BARCODE SCANNER (@zxing/library) ====================
+  async function deleteRequestsByIds(ids) {
+    if (!ids || ids.length === 0) return;
+    const idSet = new Set(ids);
+    const local = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]').filter((r) => !idSet.has(r.id));
+    localStorage.setItem(LS_LOCAL_REQS, JSON.stringify(local));
+    if (sb) {
+      try { await sb.from('transfer_requests').delete().in('id', ids); } catch (_) {}
+    }
+    showToast(ids.length > 1 ? `تم حذف ${ids.length} أصناف` : 'تم حذف الصنف');
+  }
+
+  $('ph-history-list').addEventListener('click', async (e) => {
+    const delOne = e.target.closest('.del-req-btn');
+    if (delOne) {
+      if (!confirm('هل تريد حذف هذا الصنف من السجل؟')) return;
+      await deleteRequestsByIds([delOne.dataset.delReq]);
+      loadPharmacyHistory();
+      refreshKPIs();
+      return;
+    }
+    const delDay = e.target.closest('.del-day-btn');
+    if (delDay) {
+      const dayKey = delDay.dataset.delDay;
+      const br = delDay.dataset.delBranch;
+      const ids = allRequests30d
+        .filter((r) => String(r.dest_branch) === String(br) && (r.created_at || '').slice(0, 10) === dayKey)
+        .map((r) => r.id);
+      if (ids.length === 0 || !confirm(`هل تريد حذف جميع طلبات يوم ${dayKey} (${ids.length} صنف)؟`)) return;
+      await deleteRequestsByIds(ids);
+      loadPharmacyHistory();
+      refreshKPIs();
+    }
+  });
+
+  // ==================== FAST DUAL-ENGINE BARCODE SCANNER (Hardware BarcodeDetector + ZXing TRY_HARDER) ====================
+  let scannerBoostTimer = null;
+  let scannerHandled = false;
+
+  function handleScannedRawCode(raw) {
+    if (scannerHandled || !raw) return;
+    scannerHandled = true;
+    const parsed = parseBarcodeGS1(raw);
+    const cleanCode = parsed.gtin13 || parsed.gtin14 || parsed.gtin || raw;
+    closeScanner();
+    $('med-search-input').value = cleanCode;
+    if (parsed.exp || parsed.lot) {
+      showToast(`تم قراءة الباركود: ${cleanCode}${parsed.exp ? ` · EXP: ${parsed.exp}` : ''}`);
+    }
+    runMedicineSearch();
+  }
+
   $('open-barcode-btn').addEventListener('click', async () => {
     const modal = $('scanner-modal');
     modal.classList.remove('hidden');
-    $('scanner-status').textContent = 'جاري تشغيل الكاميرا...';
+    scannerHandled = false;
+    $('scanner-status').textContent = 'جاري تشغيل الكاميرا عالية السرعة...';
+
     try {
-      zxingReader = new ZXing.BrowserMultiFormatReader();
-      await zxingReader.decodeFromVideoDevice(null, 'scanner-video', (result) => {
-        if (result) {
-          const raw = result.getText();
-          const parsed = parseBarcodeGS1(raw);
-          const cleanCode = parsed.gtin13 || parsed.gtin14 || parsed.gtin || raw;
-          closeScanner();
-          $('med-search-input').value = cleanCode;
-          if (parsed.exp || parsed.lot) {
-            showToast(`تم قراءة الباركود: ${cleanCode}${parsed.exp ? ` · EXP: ${parsed.exp}` : ''}`);
-          }
-          runMedicineSearch();
+      const hints = new Map();
+      hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+      hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+        ZXing.BarcodeFormat.DATA_MATRIX,
+        ZXing.BarcodeFormat.QR_CODE,
+        ZXing.BarcodeFormat.EAN_13,
+        ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.CODE_128,
+        ZXing.BarcodeFormat.CODE_39,
+        ZXing.BarcodeFormat.UPC_A,
+        ZXing.BarcodeFormat.UPC_E
+      ]);
+      zxingReader = new ZXing.BrowserMultiFormatReader(hints, 120);
+
+      const constraints = {
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+          focusMode: { ideal: 'continuous' }
         }
-      });
-      $('scanner-status').textContent = 'وجّه الكاميرا نحو باركود الصنف...';
+      };
+
+      const onZxing = (result) => {
+        if (result) handleScannedRawCode(result.getText());
+      };
+
+      try {
+        await zxingReader.decodeFromConstraints(constraints, 'scanner-video', onZxing);
+      } catch (_) {
+        await zxingReader.decodeFromVideoDevice(null, 'scanner-video', onZxing);
+      }
+
+      // Parallel Hardware BarcodeDetector (360° instant DataMatrix & QR)
+      if ('BarcodeDetector' in window) {
+        try {
+          const supported = await BarcodeDetector.getSupportedFormats();
+          const wanted = ['data_matrix', 'qr_code', 'ean_13', 'ean_8', 'code_128', 'code_39', 'upc_a', 'upc_e'];
+          const active = wanted.filter((f) => supported.includes(f));
+          const detector = new BarcodeDetector(active.length ? { formats: active } : undefined);
+          let busy = false;
+          scannerBoostTimer = setInterval(async () => {
+            if (scannerHandled || busy) return;
+            const vid = $('scanner-video');
+            if (!vid || vid.readyState < 2 || !vid.videoWidth) return;
+            busy = true;
+            try {
+              const codes = await detector.detect(vid);
+              if (codes && codes.length > 0) {
+                const match = codes.find((b) => b.format === 'data_matrix' || b.format === 'qr_code') || codes[0];
+                if (match && match.rawValue) handleScannedRawCode(match.rawValue);
+              }
+            } catch (_) {}
+            busy = false;
+          }, 90);
+        } catch (_) {}
+      }
+
+      $('scanner-status').textContent = 'وجّه الكاميرا نحو الباركود أو الـ DataMatrix (القراءة 360°)...';
     } catch (e) {
       $('scanner-status').textContent = 'تعذر فتح الكاميرا — تأكد من إعطاء صلاحية الكاميرا.';
     }
   });
 
   function closeScanner() {
+    if (scannerBoostTimer) { clearInterval(scannerBoostTimer); scannerBoostTimer = null; }
     if (zxingReader) { try { zxingReader.reset(); } catch (_) {} zxingReader = null; }
     $('scanner-modal').classList.add('hidden');
   }
@@ -1611,8 +1714,25 @@ if (document.readyState === 'loading') {
   };
   $('courier-assigned-chips').addEventListener('click', removeBranchFromChip);
 
+  let courierStatusFilter = 'ALL'; // ALL | NEEDS | CLEAR
+
   $('courier-branch-filter').addEventListener('change', renderCourierFilteredData);
   $('refresh-courier-btn').addEventListener('click', renderCourierDashboard);
+
+  document.querySelector('.status-legend')?.addEventListener('click', (e) => {
+    const needsBadge = e.target.closest('.dot-badge.needs');
+    const clearBadge = e.target.closest('.dot-badge.clear');
+    if (!needsBadge && !clearBadge) return;
+    const next = needsBadge ? 'NEEDS' : 'CLEAR';
+    courierStatusFilter = courierStatusFilter === next ? 'ALL' : next;
+    document.querySelector('.dot-badge.needs')?.classList.toggle('active', courierStatusFilter === 'NEEDS');
+    document.querySelector('.dot-badge.clear')?.classList.toggle('active', courierStatusFilter === 'CLEAR');
+    $('courier-branch-filter').value = 'ALL';
+    renderCourierDashboard();
+    if (courierStatusFilter !== 'ALL') {
+      $('courier-branches-grid')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
 
   async function renderCourierDashboard() {
     await fetch30DayData();
@@ -1625,12 +1745,14 @@ if (document.readyState === 'loading') {
 
     let needsCount = 0;
     let clearCount = 0;
-    $('courier-branches-grid').innerHTML = assigned.map((b) => {
+    const cardsHtml = assigned.map((b) => {
       const info = getBranchInfo(b);
       const pending = allRequests30d.filter((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled');
       const cases = allCases30d.filter((c) => String(c.dest_branch) === String(b));
       const needsToday = pending.length > 0;
       if (needsToday) needsCount++; else clearCount++;
+      if (courierStatusFilter === 'NEEDS' && !needsToday) return '';
+      if (courierStatusFilter === 'CLEAR' && needsToday) return '';
       const mapHref = info.m || `https://www.google.com/maps/search/?api=1&query=${info.lat},${info.lng}`;
       return `
         <div class="branch-status-card ${needsToday ? 'needs' : 'clear'}">
@@ -1648,6 +1770,7 @@ if (document.readyState === 'loading') {
         </div>
       `;
     }).join('');
+    $('courier-branches-grid').innerHTML = cardsHtml || '<div class="empty-state">لا توجد صيدليات مطابقة للتصفية المحددة.</div>';
 
     $('count-needs').textContent = needsCount;
     $('count-clear').textContent = clearCount;
@@ -1670,15 +1793,31 @@ if (document.readyState === 'loading') {
     }
   });
 
+  const inlineTakeQtyMap = new Map();
+
   function renderCourierFilteredData() {
     const filterVal = $('courier-branch-filter').value;
     const assigned = courierProfile?.assigned_branches || [];
-    const targetBranches = filterVal === 'ALL' ? assigned : [filterVal];
+    let targetBranches = filterVal === 'ALL' ? assigned : [filterVal];
+    if (filterVal === 'ALL' && courierStatusFilter !== 'ALL') {
+      targetBranches = assigned.filter((b) => {
+        const hasPending = allRequests30d.some((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled');
+        return courierStatusFilter === 'NEEDS' ? hasPending : !hasPending;
+      });
+    }
 
-    const items = allRequests30d.filter((r) =>
-      targetBranches.includes(normBranch(r.dest_branch)) && r.target_type !== 'pharmacy'
-    );
-    const cases = allCases30d.filter((c) => targetBranches.includes(normBranch(c.dest_branch)));
+    const items = allRequests30d
+      .filter((r) => targetBranches.includes(normBranch(r.dest_branch)) && r.target_type !== 'pharmacy')
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    const cases = allCases30d
+      .filter((c) => targetBranches.includes(normBranch(c.dest_branch)))
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    const todayKey = new Date().toISOString().slice(0, 10);
+    const yestKey = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+    const fmtDayLabel = (dk) => dk === todayKey
+      ? `اليوم (${dk})`
+      : (dk === yestKey ? `أمس (${dk})` : new Date(dk).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' }));
 
     const listEl = $('courier-items-list');
     if (assigned.length === 0) {
@@ -1686,26 +1825,68 @@ if (document.readyState === 'loading') {
     } else if (items.length === 0) {
       listEl.innerHTML = '<div class="empty-state">لا توجد طلبات لهذه الصيدليات حالياً.</div>';
     } else {
-      listEl.innerHTML = items.map((r) => {
-        const badgeCls = r.status === 'fulfilled'
-          ? 'badge-fulfilled'
-          : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending'));
-        const statusTxt = r.status === 'fulfilled'
-          ? 'مكتمل'
-          : (r.status === 'prepared' ? `جاهز للاستلام${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}` : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'مطلوب'));
-        const checked = selectedItemIds.has(r.id) ? 'checked' : '';
-        const srcTxt = r.source_branch ? ` · من صيدلية #${r.source_branch}` : '';
-        const ordTxt = r.order_code ? ` · ${r.order_code}` : '';
-        return `
-          <div class="item-row">
-            ${r.status !== 'fulfilled' ? `<input type="checkbox" class="item-check" data-id="${r.id}" ${checked} />` : ''}
-            <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
-              data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code} · فرع #${r.dest_branch}" />
-            <div class="item-row-info">
-              ${formatItemTitleHtml(r.item_code, r.item_name)}
-              <div class="muted mono">إلى فرع #${r.dest_branch}${srcTxt} · كود #${r.item_code} · الكمية: ${r.qty_requested}${ordTxt}</div>
+      const dayGroups = new Map();
+      items.forEach((r) => {
+        const dk = (r.created_at || '').slice(0, 10) || 'غير محدد';
+        if (!dayGroups.has(dk)) dayGroups.set(dk, []);
+        dayGroups.get(dk).push(r);
+      });
+
+      listEl.innerHTML = Array.from(dayGroups.entries()).map(([dk, dayRows]) => {
+        const rowsHtml = dayRows.map((r) => {
+          const badgeCls = r.status === 'fulfilled'
+            ? 'badge-fulfilled'
+            : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending'));
+          const statusTxt = r.status === 'fulfilled'
+            ? 'مكتمل'
+            : (r.status === 'prepared' ? `جاهز للاستلام${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}` : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'مطلوب'));
+          const checked = selectedItemIds.has(r.id) ? 'checked' : '';
+          const srcTxt = r.source_branch ? ` · من صيدلية #${r.source_branch}` : '';
+          const ordTxt = r.order_code ? ` · ${r.order_code}` : '';
+          const reqTime = new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          const reqQty = Number(r.qty_requested) || 1;
+          const fulQty = Number(r.qty_fulfilled) || 0;
+          const remQty = Math.max(0, reqQty - fulQty);
+          const takeVal = inlineTakeQtyMap.get(r.id) ?? (remQty || reqQty);
+
+          return `
+            <div class="item-row">
+              ${r.status !== 'fulfilled' ? `<input type="checkbox" class="item-check" data-id="${r.id}" ${checked} />` : ''}
+              <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code} · فرع #${r.dest_branch}" />
+              <div class="item-row-info">
+                ${formatItemTitleHtml(r.item_code, r.item_name)}
+                <div class="muted mono">إلى فرع #${r.dest_branch}${srcTxt} · كود #${r.item_code}${ordTxt} · 🕒 ${reqTime}</div>
+                <div class="qty-pills-row">
+                  <span class="qty-pill mono">المطلوب: ${reqQty}</span>
+                  ${fulQty > 0 ? `<span class="qty-pill done mono">تم: ${fulQty}</span>` : ''}
+                  ${remQty > 0 ? `<span class="qty-pill rem mono">متبقي: ${remQty}</span>` : ''}
+                  ${r.status !== 'fulfilled' ? `
+                    <label class="qty-pill" title="حدد الكمية التي أحضرتها (لو أقل من المطلوب تصبح جزئي)">
+                      <span>إحضار:</span>
+                      <input type="number" class="inline-take-input mono" min="1" max="${remQty || reqQty}" value="${takeVal}" data-inline-qty="${r.id}" />
+                    </label>
+                  ` : ''}
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="badge ${badgeCls}">${statusTxt}</span>
+                <button type="button" class="btn-danger-outline cr-del-req-btn" data-del-req="${r.id}" title="حذف الصنف">حذف</button>
+              </div>
             </div>
-            <span class="badge ${badgeCls}">${statusTxt}</span>
+          `;
+        }).join('');
+
+        return `
+          <div class="history-day-group">
+            <div class="history-day-header">
+              <span>${fmtDayLabel(dk)}</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="mono muted">${dayRows.length} صنف</span>
+                <button type="button" class="btn-danger-outline cr-del-day-btn" data-del-day="${dk}">حذف اليوم</button>
+              </div>
+            </div>
+            ${rowsHtml}
           </div>
         `;
       }).join('');
@@ -1715,19 +1896,97 @@ if (document.readyState === 'loading') {
     if (cases.length === 0) {
       casesEl.innerHTML = '<div class="empty-state">لا توجد أكياس مسجلة بعد.</div>';
     } else {
-      casesEl.innerHTML = cases.map((c, idx) => `
-        <div class="item-row">
-          <div class="item-row-info">
-            <strong>كيس #${cases.length - idx} — إلى صيدلية #${c.dest_branch} (من صيدلية #${c.source_branch})</strong>
-            <div class="muted mono" dir="ltr">Source OTP: ${c.source_otp || '-'} | Dest OTP: ${c.dest_otp || '-'}</div>
-            <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+      const cDays = new Map();
+      cases.forEach((c) => {
+        const dk = (c.created_at || '').slice(0, 10) || 'غير محدد';
+        if (!cDays.has(dk)) cDays.set(dk, new Map());
+        const srcKey = normBranch(c.source_branch) || 'غير محدد';
+        if (!cDays.get(dk).has(srcKey)) cDays.get(dk).set(srcKey, []);
+        cDays.get(dk).get(srcKey).push(c);
+      });
+
+      casesEl.innerHTML = Array.from(cDays.entries()).map(([dk, srcMap]) => {
+        const srcHtml = Array.from(srcMap.entries()).map(([srcBranch, srcCases]) => {
+          const srcInfo = getBranchInfo(srcBranch);
+          const bagsHtml = srcCases.map((c, idx) => `
+            <div class="item-row">
+              <div class="item-row-info">
+                <strong>كيس #${srcCases.length - idx} — إلى صيدلية #${c.dest_branch} · 🕒 ${new Date(c.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</strong>
+                <div class="muted mono" dir="ltr">Source OTP: ${c.source_otp || '-'} | Dest OTP: ${c.dest_otp || '-'}</div>
+                <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;">
+                ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline">رابط الطلب</a>` : ''}
+                <button type="button" class="btn-danger-outline del-case-btn" data-del-case="${c.id}">حذف</button>
+              </div>
+            </div>
+          `).join('');
+          return `
+            <div class="case-source-group">
+              <div class="case-source-title">من صيدلية #${srcBranch} (${srcInfo.t}) — ${srcCases.length} كيس</div>
+              ${bagsHtml}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="history-day-group">
+            <div class="history-day-header">
+              <span>${fmtDayLabel(dk)}</span>
+              <span class="mono muted">${Array.from(srcMap.values()).reduce((s, a) => s + a.length, 0)} كيس</span>
+            </div>
+            ${srcHtml}
           </div>
-          ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline">رابط الطلب</a>` : ''}
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
     updateSelectionBar();
   }
+
+  $('courier-items-list').addEventListener('input', (e) => {
+    const qInp = e.target.closest('[data-inline-qty]');
+    if (!qInp) return;
+    inlineTakeQtyMap.set(qInp.dataset.inlineQty, Math.max(1, Number(qInp.value) || 1));
+  });
+
+  $('courier-items-list').addEventListener('click', async (e) => {
+    const delBtn = e.target.closest('.cr-del-req-btn');
+    if (delBtn) {
+      if (!confirm('هل تريد حذف هذا الصنف؟')) return;
+      await deleteRequestsByIds([delBtn.dataset.delReq]);
+      selectedItemIds.delete(delBtn.dataset.delReq);
+      renderCourierDashboard();
+      return;
+    }
+    const delDayBtn = e.target.closest('.cr-del-day-btn');
+    if (delDayBtn) {
+      const dk = delDayBtn.dataset.delDay;
+      const filterVal = $('courier-branch-filter').value;
+      const assigned = courierProfile?.assigned_branches || [];
+      const targetBranches = filterVal === 'ALL' ? assigned : [filterVal];
+      const ids = allRequests30d
+        .filter((r) => targetBranches.includes(normBranch(r.dest_branch)) && r.target_type !== 'pharmacy' && (r.created_at || '').slice(0, 10) === dk)
+        .map((r) => r.id);
+      if (ids.length === 0 || !confirm(`هل تريد حذف جميع طلبات يوم ${dk} (${ids.length} صنف)؟`)) return;
+      await deleteRequestsByIds(ids);
+      ids.forEach((id) => selectedItemIds.delete(id));
+      renderCourierDashboard();
+    }
+  });
+
+  $('courier-cases-list').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.del-case-btn');
+    if (!btn) return;
+    if (!confirm('هل تريد حذف هذا الكيس؟')) return;
+    const cid = btn.dataset.delCase;
+    const localC = JSON.parse(localStorage.getItem(LS_LOCAL_CASES) || '[]').filter((c) => c.id !== cid);
+    localStorage.setItem(LS_LOCAL_CASES, JSON.stringify(localC));
+    if (sb) {
+      try { await sb.from('transfer_cases').delete().eq('id', cid); } catch (_) {}
+    }
+    showToast('تم حذف الكيس');
+    renderCourierDashboard();
+  });
 
   document.addEventListener('click', (e) => {
     const zoomEl = e.target.closest('#courier-items-list [data-zoom-src], #ph-history-list [data-zoom-src]');
@@ -1777,12 +2036,16 @@ if (document.readyState === 'loading') {
     const chosen = allRequests30d.filter((r) => selectedItemIds.has(r.id));
     if (chosen.length === 0) return;
     $('case-dest-branch').value = chosen[0].dest_branch;
-    $('otp-selected-items-qty').innerHTML = chosen.map((r) => `
+    $('otp-selected-items-qty').innerHTML = chosen.map((r) => {
+      const rem = Math.max(1, (r.qty_requested || 1) - (r.qty_fulfilled || 0));
+      const val = inlineTakeQtyMap.get(r.id) ?? rem;
+      return `
       <div class="otp-qty-row">
-        <span dir="auto">${r.item_name} (مطلوب ${r.qty_requested})</span>
-        <input type="number" min="1" max="${r.qty_requested}" value="${r.qty_requested - (r.qty_fulfilled || 0)}" data-qty-for="${r.id}" />
+        <span dir="auto">${r.item_name} (متبقي ${rem} من ${r.qty_requested})</span>
+        <input type="number" min="1" max="${rem}" value="${Math.min(rem, val)}" data-qty-for="${r.id}" />
       </div>
-    `).join('');
+    `;
+    }).join('');
     $('otp-modal').classList.remove('hidden');
     tryAutoPasteClipboard(true);
   });
@@ -2110,6 +2373,40 @@ if (document.readyState === 'loading') {
         const qInp = document.querySelector(`[data-drs-qty-for="${it.code}"]`);
         return { id: null, code: it.code, name: it.name, qty: Number(qInp?.value) || it.qty };
       });
+    }
+
+    // Deduplicate: check if a case with same (dest_branch, source_branch, source_otp, dest_otp) already exists
+    const dupCase = allCases30d.find((c) =>
+      normBranch(c.dest_branch) === normBranch(destBranch) &&
+      normBranch(c.source_branch) === normBranch(srcBranch) &&
+      String(c.source_otp || '') === String(srcOtp || '') &&
+      String(c.dest_otp || '') === String(destOtp || '')
+    );
+
+    if (dupCase) {
+      const mergedSummary = [...(dupCase.items_summary || [])];
+      summary.forEach((s) => {
+        const hit = mergedSummary.find((x) => String(x.code) === String(s.code));
+        if (hit) hit.qty = Math.max(Number(hit.qty) || 0, Number(s.qty) || 0);
+        else mergedSummary.push(s);
+      });
+      if (sb) {
+        try {
+          await sb.from('transfer_cases').update({ items_summary: mergedSummary }).eq('id', dupCase.id);
+          for (const s of summary) {
+            const orig = chosen.find((c) => c.id === s.id);
+            if (!orig) continue;
+            const newFulfilled = (orig.qty_fulfilled || 0) + s.qty;
+            const newStatus = newFulfilled >= orig.qty_requested ? 'fulfilled' : 'partial';
+            await sb.from('transfer_requests').update({ qty_fulfilled: newFulfilled, status: newStatus, case_id: dupCase.id }).eq('id', orig.id);
+          }
+        } catch (_) {}
+      }
+      selectedItemIds.clear();
+      $('otp-modal').classList.add('hidden');
+      showToast('تم دمج الأصناف في الكيس المسجل بنفس الـ OTP (بدون تكرار)');
+      renderCourierDashboard();
+      return;
     }
 
     const caseObj = {

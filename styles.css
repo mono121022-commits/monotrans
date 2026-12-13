@@ -312,9 +312,25 @@ input, select, textarea {
 .courier-filter-row label { display: flex; align-items: center; gap: 10px; }
 .courier-filter-row select { width: auto; min-width: 230px; }
 .status-legend { display: flex; gap: 12px; flex-wrap: wrap; }
-.dot-badge { padding: 5px 11px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; }
+.dot-badge { padding: 5px 11px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer; border: 1.5px solid transparent; transition: transform 0.12s ease, border-color 0.15s ease; user-select: none; }
+.dot-badge:hover { transform: translateY(-1px); }
+.dot-badge.active { border-color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
 .dot-badge.needs { background: rgba(217, 78, 40, 0.14); color: var(--accent); }
 .dot-badge.clear { background: rgba(21, 128, 61, 0.14); color: var(--emerald); }
+
+.qty-pills-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.qty-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 8px;
+  font-size: 0.76rem; font-weight: 700; background: var(--surface); border: 1px solid var(--border);
+}
+.qty-pill.rem { background: rgba(217, 78, 40, 0.1); color: var(--accent); border-color: rgba(217, 78, 40, 0.25); }
+.qty-pill.done { background: rgba(21, 128, 61, 0.1); color: var(--emerald); border-color: rgba(21, 128, 61, 0.25); }
+.inline-take-input { width: 64px !important; padding: 4px 6px !important; font-size: 0.82rem !important; text-align: center; font-weight: 700; }
+.case-source-group {
+  border-inline-start: 3px solid var(--accent); padding-inline-start: 10px;
+  display: flex; flex-direction: column; gap: 8px; margin-top: 6px;
+}
+.case-source-title { font-size: 0.82rem; font-weight: 800; color: var(--accent); }
 
 .branches-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; margin-bottom: 18px; }
 .branch-status-card {
