@@ -1753,6 +1753,26 @@ if (document.readyState === 'loading') {
   }
 
   // ==================== OTP / CASE MODAL & DRS SMS PARSER ====================
+  async function tryAutoPasteClipboard(silent = false) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      if (!silent) showToast('المتصفح لا يدعم القراءة التلقائية للحافظة — الصق يدوياً');
+      return;
+    }
+    try {
+      const clip = (await navigator.clipboard.readText() || '').trim();
+      if (!clip) {
+        if (!silent) showToast('الحافظة فارغة');
+        return;
+      }
+      const looksLikeDrs = /OTP|dawaa\.link|orderId=|^\d{6,12}$/i.test(clip);
+      if (silent && !looksLikeDrs) return;
+      $('drs-sms-input').value = clip;
+      parseSmsAndFetch(clip);
+    } catch (_) {
+      if (!silent) showToast('اسمح للمتصفح بقراءة الحافظة أو الصق الرسالة يدوياً');
+    }
+  }
+
   $('open-otp-modal-btn').addEventListener('click', () => {
     const chosen = allRequests30d.filter((r) => selectedItemIds.has(r.id));
     if (chosen.length === 0) return;
@@ -1764,13 +1784,113 @@ if (document.readyState === 'loading') {
       </div>
     `).join('');
     $('otp-modal').classList.remove('hidden');
+    tryAutoPasteClipboard(true);
   });
+
+  if ($('open-direct-otp-modal-btn')) {
+    $('open-direct-otp-modal-btn').addEventListener('click', () => {
+      $('otp-selected-items-qty').innerHTML = '';
+      $('otp-modal').classList.remove('hidden');
+      tryAutoPasteClipboard(true);
+    });
+  }
   $('close-otp-btn').addEventListener('click', () => $('otp-modal').classList.add('hidden'));
 
   // Auto-parse DRS TRANSFER ORDER SMS:
   // DRS TRANSER ORDER / 1251 OTP:2148 / P066 OTP:7780 / https://dawaa.link/drs/?10345649?1
-  $('parse-sms-btn').addEventListener('click', () => {
-    const txt = $('drs-sms-input').value;
+  let drsExtractedItems = [];
+
+  function extractDrsOrderId(str) {
+    const raw = String(str || '').trim();
+    const m1 = raw.match(/orderId=(\d{5,12})/i);
+    if (m1) return m1[1];
+    const m2 = raw.match(/dawaa\.link\/drs\/\?(\d{5,12})/i);
+    if (m2) return m2[1];
+    const m3 = raw.match(/^\d{6,12}$/);
+    if (m3) return m3[0];
+    const m4 = raw.match(/(?:^|\s)(\d{6,12})(?:\s|$)/);
+    if (m4) return m4[1];
+    return '';
+  }
+
+  function parseDrsPdfLines(lines) {
+    const clean = lines.map((l) => l.trim()).filter(Boolean);
+    let fromBranch = '';
+    let toBranch = '';
+    let driverId = '';
+    const itemsMap = new Map();
+
+    for (let i = 0; i < clean.length; i++) {
+      if (/^FROM$/i.test(clean[i]) && clean[i + 1]) fromBranch = normBranch(clean[i + 1]);
+      if (/^TO$/i.test(clean[i]) && clean[i + 1]) toBranch = normBranch(clean[i + 1]);
+      if (/^DRIVER NAME$/i.test(clean[i]) && clean[i + 1]) driverId = clean[i + 1].trim();
+      if (/^ITEM QUANTITY$/i.test(clean[i])) {
+        for (let j = i + 1; j + 2 < clean.length; j += 3) {
+          const code = clean[j].trim();
+          const desc = clean[j + 1].trim();
+          const qty = Number(clean[j + 2]) || 1;
+          if (!/^\d{4,10}$/.test(code)) break;
+          if (itemsMap.has(code)) {
+            itemsMap.get(code).qty += qty;
+          } else {
+            itemsMap.set(code, { code, name: desc, qty });
+          }
+        }
+        break;
+      }
+    }
+    return { fromBranch, toBranch, driverId, items: Array.from(itemsMap.values()) };
+  }
+
+  async function fetchAndParseDrsPdf(orderId) {
+    if (!orderId) return showToast('لم يتم العثور على رقم طلب DRS في الرابط');
+    if (!window.pdfjsLib) return showToast('مكتبة قراءة PDF غير محملة');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+    showToast(`جاري سحب بيانات الطلب #${orderId}...`);
+    const endpoints = [];
+    if (location.protocol.startsWith('http')) {
+      endpoints.push(`/api/drs-pdf?orderId=${orderId}`);
+    }
+    endpoints.push(`https://corsproxy.io/?${encodeURIComponent(`https://webservices.al-dawaa.com/drs/pdf.transfer.php?orderId=${orderId}`)}`);
+
+    let pdfBytes = null;
+    for (const ep of endpoints) {
+      try {
+        const r = await fetch(ep);
+        if (r.ok) {
+          const ab = await r.arrayBuffer();
+          if (ab.byteLength > 100) { pdfBytes = ab; break; }
+        }
+      } catch (_) {}
+    }
+    if (!pdfBytes) return showToast('تعذر سحب ملف DRS — تأكد من النشر على Vercel أو اتصالك بالإنترنت');
+
+    const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
+    const allLines = [];
+    for (let p = 1; p <= pdf.numPages; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      tc.items.forEach((it) => { if (it.str && it.str.trim()) allLines.push(it.str.trim()); });
+    }
+    const parsed = parseDrsPdfLines(allLines);
+    if (parsed.fromBranch && !$('case-source-branch').value.trim()) $('case-source-branch').value = parsed.fromBranch;
+    if (parsed.toBranch && !$('case-dest-branch').value.trim()) $('case-dest-branch').value = parsed.toBranch;
+
+    drsExtractedItems = parsed.items;
+    if (parsed.items.length > 0 && selectedItemIds.size === 0) {
+      $('otp-selected-items-qty').innerHTML = parsed.items.map((it) => `
+        <div class="otp-qty-row">
+          <div style="flex:1;">${formatItemTitleHtml(it.code, it.name)}<span class="mono muted">#${it.code}</span></div>
+          <input type="number" min="1" value="${it.qty}" data-drs-qty-for="${it.code}" />
+        </div>
+      `).join('');
+    }
+    showToast(`تم سحب ${parsed.items.length} صنف من DRS (من #${parsed.fromBranch || '-'} إلى #${parsed.toBranch || '-'})`);
+  }
+
+  function parseSmsAndFetch(txtInput) {
+    const txt = String(txtInput !== undefined ? txtInput : $('drs-sms-input').value);
     const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
     const otpPairs = [];
     for (const line of lines) {
@@ -1786,9 +1906,38 @@ if (document.readyState === 'loading') {
       $('case-dest-otp').value = otpPairs[1].otp;
     }
     const urlMatch = txt.match(/https?:\/\/\S+/i);
-    if (urlMatch) $('case-order-url').value = urlMatch[0];
-    showToast('تم استخراج أرقام الصيدليات والـ OTP تلقائياً');
-  });
+    const oid = extractDrsOrderId(urlMatch ? urlMatch[0] : txt);
+    if (urlMatch) {
+      $('case-order-url').value = urlMatch[0];
+    } else if (oid) {
+      $('case-order-url').value = `https://webservices.al-dawaa.com/drs/pdf.transfer.php?orderId=${oid}`;
+    }
+    if (oid) {
+      fetchAndParseDrsPdf(oid);
+    } else {
+      showToast('تم استخراج أرقام الصيدليات والـ OTP تلقائياً');
+    }
+  }
+
+  if ($('fetch-drs-pdf-btn')) {
+    $('fetch-drs-pdf-btn').addEventListener('click', () => {
+      const orderId = extractDrsOrderId($('case-order-url').value || $('drs-sms-input').value);
+      fetchAndParseDrsPdf(orderId);
+    });
+  }
+  if ($('case-order-url')) {
+    $('case-order-url').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const orderId = extractDrsOrderId($('case-order-url').value);
+        fetchAndParseDrsPdf(orderId);
+      }
+    });
+  }
+  if ($('paste-clipboard-btn')) {
+    $('paste-clipboard-btn').addEventListener('click', () => tryAutoPasteClipboard(false));
+  }
+  $('parse-sms-btn').addEventListener('click', () => parseSmsAndFetch());
 
   $('save-case-btn').addEventListener('click', async () => {
     const srcBranch = $('case-source-branch').value.trim();
@@ -1799,11 +1948,17 @@ if (document.readyState === 'loading') {
     if (!srcBranch || !destBranch) return showToast('أدخل صيدلية المصدر والوجهة');
 
     const chosen = allRequests30d.filter((r) => selectedItemIds.has(r.id));
-    const summary = chosen.map((r) => {
+    let summary = chosen.map((r) => {
       const qInp = document.querySelector(`[data-qty-for="${r.id}"]`);
       const qtyTaken = Number(qInp?.value) || r.qty_requested;
       return { id: r.id, code: r.item_code, name: r.item_name, qty: qtyTaken };
     });
+    if (summary.length === 0 && drsExtractedItems.length > 0) {
+      summary = drsExtractedItems.map((it) => {
+        const qInp = document.querySelector(`[data-drs-qty-for="${it.code}"]`);
+        return { id: null, code: it.code, name: it.name, qty: Number(qInp?.value) || it.qty };
+      });
+    }
 
     const caseObj = {
       id: crypto.randomUUID ? crypto.randomUUID() : `case-${Date.now()}`,

@@ -358,7 +358,13 @@
 
         <!-- Cases Breakdown -->
         <div class="panel">
-          <h3>الأكياس ورموز الـ OTP المسجلة</h3>
+          <div class="panel-head">
+            <h3>الأكياس ورموز الـ OTP المسجلة</h3>
+            <button type="button" class="btn-primary" id="open-direct-otp-modal-btn">
+              <i data-lucide="clipboard-paste"></i>
+              <span>تسجيل كيس / سحب برقم الأوردر</span>
+            </button>
+          </div>
           <div id="courier-cases-list" class="cases-list"></div>
         </div>
       </div>
@@ -425,12 +431,18 @@
       </div>
 
       <label class="sms-paste-box">
-        <span>لصق رسالة التحويل (DRS TRANSFER ORDER) للاستخراج التلقائي:</span>
-        <textarea id="drs-sms-input" rows="4" dir="ltr" placeholder="DRS TRANSER ORDER&#10;1251 OTP:2148&#10;P066 OTP:7780&#10;ORDER ITEMS LIST:&#10;https://dawaa.link/drs/?10345649?1"></textarea>
-        <button type="button" class="btn-outline" id="parse-sms-btn">
-          <i data-lucide="wand-2"></i>
-          <span>استخراج البيانات تلقائياً</span>
-        </button>
+        <span>لصق رسالة التحويل (DRS) أو رقم الأوردر فقط:</span>
+        <textarea id="drs-sms-input" rows="4" dir="ltr" placeholder="DRS TRANSER ORDER&#10;1251 OTP:2148&#10;P066 OTP:7780&#10;https://dawaa.link/drs/?10345649?1&#10;أو اكتب رقم الأوردر فقط: 10345649"></textarea>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-dark" id="paste-clipboard-btn" style="flex:1;">
+            <i data-lucide="clipboard-paste"></i>
+            <span>لصق تلقائي من الحافظة</span>
+          </button>
+          <button type="button" class="btn-outline" id="parse-sms-btn" style="flex:1;">
+            <i data-lucide="wand-2"></i>
+            <span>استخراج البيانات تلقائياً</span>
+          </button>
+        </div>
       </label>
 
       <div class="form-grid">
@@ -452,8 +464,14 @@
         </label>
       </div>
       <label style="display:block;margin-top:10px;">
-        <span>رابط الطلب (اختياري)</span>
-        <input id="case-order-url" type="text" dir="ltr" placeholder="https://dawaa.link/drs/..." />
+        <span>رقم الأوردر أو رابط الطلب (للبحث وجلب البيانات):</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+          <input id="case-order-url" type="text" dir="ltr" style="flex:1;min-width:200px;" placeholder="10345649 أو https://dawaa.link/drs/?10345649?1" />
+          <button type="button" class="btn-dark" id="fetch-drs-pdf-btn">
+            <i data-lucide="search"></i>
+            <span>بحث وسحب البيانات</span>
+          </button>
+        </div>
       </label>
 
       <div id="otp-selected-items-qty" class="otp-items-qty"></div>
@@ -489,6 +507,7 @@
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="data/pharmacies.js"></script>
   <script src="app.js"></script>
 </body>
