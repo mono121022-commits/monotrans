@@ -153,6 +153,7 @@
           <div class="tabs">
             <button type="button" class="tab-btn active" data-ph-tab="request">طلب جديد</button>
             <button type="button" class="tab-btn" data-ph-tab="incoming">طلبات مطلوبة مني <span id="ph-incoming-badge" class="badge badge-pending hidden">0</span></button>
+            <button type="button" class="tab-btn" data-ph-tab="order-lookup">فحص برقم الأوردر</button>
             <button type="button" class="tab-btn" data-ph-tab="history">السجل (30 يوم)</button>
           </div>
         </div>
@@ -253,6 +254,35 @@
         </div>
       </div>
 
+      <!-- Tab: Order ID Lookup (Pharmacy) -->
+      <div id="ph-tab-order-lookup" class="ph-tab-pane">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>فحص طلب DRS برقم الأوردر</h3>
+              <p class="muted">أدخل رقم الأوردر (أو الصق رابط DRS) لعرض الصيدلية المصدر والوجهة وجميع الأكواد والأصناف</p>
+            </div>
+          </div>
+          <div class="med-search-bar">
+            <div class="search-input-wrap">
+              <i data-lucide="file-search"></i>
+              <input id="ph-order-lookup-input" type="text" dir="ltr" placeholder="مثال: 10345649 أو https://dawaa.link/drs/?10345649?1" />
+            </div>
+            <button type="button" class="btn-dark" id="ph-order-paste-btn">
+              <i data-lucide="clipboard-paste"></i>
+              <span>لصق</span>
+            </button>
+            <button type="button" class="btn-primary" id="ph-order-lookup-btn">
+              <i data-lucide="search"></i>
+              <span>فحص الأوردر</span>
+            </button>
+          </div>
+          <div id="ph-order-lookup-result" style="margin-top:16px;">
+            <div class="empty-state">أدخل رقم الأوردر واضغط «فحص الأوردر» لعرض التفاصيل والأصناف.</div>
+          </div>
+        </div>
+      </div>
+
       <!-- Tab: 30-Day History -->
       <div id="ph-tab-history" class="ph-tab-pane">
         <div class="panel">
@@ -301,6 +331,10 @@
               <p class="muted">إدارة الصيدليات المخصصة، الاحتياجات اليومية، الأكياس والتقارير</p>
             </div>
             <div class="head-actions">
+              <div class="tabs">
+                <button type="button" class="tab-btn active" data-cr-tab="main">المتابعة والأكياس</button>
+                <button type="button" class="tab-btn" data-cr-tab="order-lookup">فحص برقم الأوردر</button>
+              </div>
               <button type="button" class="btn-outline" id="manage-branches-btn">
                 <i data-lucide="settings-2"></i>
                 <span>تعديل صيدلياتي</span>
@@ -326,6 +360,7 @@
           </div>
         </div>
 
+        <div id="cr-tab-main" class="cr-tab-pane active">
         <!-- Pharmacies Summary Cards (Needs Today vs Not) -->
         <div id="courier-branches-grid" class="branches-grid"></div>
 
@@ -366,6 +401,36 @@
             </button>
           </div>
           <div id="courier-cases-list" class="cases-list"></div>
+        </div>
+        </div>
+
+        <!-- Tab: Order ID Lookup (Courier) -->
+        <div id="cr-tab-order-lookup" class="cr-tab-pane hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>فحص طلب DRS برقم الأوردر</h3>
+                <p class="muted">أدخل رقم الأوردر (أو الصق رابط DRS) لعرض الصيدلية المصدر والوجهة وجميع الأكواد والأصناف</p>
+              </div>
+            </div>
+            <div class="med-search-bar">
+              <div class="search-input-wrap">
+                <i data-lucide="file-search"></i>
+                <input id="cr-order-lookup-input" type="text" dir="ltr" placeholder="مثال: 10345649 أو https://dawaa.link/drs/?10345649?1" />
+              </div>
+              <button type="button" class="btn-dark" id="cr-order-paste-btn">
+                <i data-lucide="clipboard-paste"></i>
+                <span>لصق</span>
+              </button>
+              <button type="button" class="btn-primary" id="cr-order-lookup-btn">
+                <i data-lucide="search"></i>
+                <span>فحص الأوردر</span>
+              </button>
+            </div>
+            <div id="cr-order-lookup-result" style="margin-top:16px;">
+              <div class="empty-state">أدخل رقم الأوردر واضغط «فحص الأوردر» لعرض التفاصيل والأصناف.</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
