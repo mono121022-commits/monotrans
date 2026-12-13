@@ -1842,12 +1842,11 @@ if (document.readyState === 'loading') {
     return { fromBranch, toBranch, driverId, items: Array.from(itemsMap.values()) };
   }
 
-  async function fetchAndParseDrsPdf(orderId) {
-    if (!orderId) return showToast('لم يتم العثور على رقم طلب DRS في الرابط');
-    if (!window.pdfjsLib) return showToast('مكتبة قراءة PDF غير محملة');
+  async function fetchDrsPdfData(orderId) {
+    if (!orderId) { showToast('أدخل رقم الأوردر أو رابط DRS صحيحاً'); return null; }
+    if (!window.pdfjsLib) { showToast('مكتبة قراءة PDF غير محملة'); return null; }
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
-    showToast(`جاري سحب بيانات الطلب #${orderId}...`);
     const endpoints = [];
     if (location.protocol.startsWith('http')) {
       endpoints.push(`/api/drs-pdf?orderId=${orderId}`);
@@ -1864,7 +1863,10 @@ if (document.readyState === 'loading') {
         }
       } catch (_) {}
     }
-    if (!pdfBytes) return showToast('تعذر سحب ملف DRS — تأكد من النشر على Vercel أو اتصالك بالإنترنت');
+    if (!pdfBytes) {
+      showToast('تعذر سحب ملف DRS — تأكد من النشر على Vercel أو اتصالك بالإنترنت');
+      return null;
+    }
 
     const pdf = await pdfjsLib.getDocument({ data: pdfBytes }).promise;
     const allLines = [];
@@ -1874,6 +1876,14 @@ if (document.readyState === 'loading') {
       tc.items.forEach((it) => { if (it.str && it.str.trim()) allLines.push(it.str.trim()); });
     }
     const parsed = parseDrsPdfLines(allLines);
+    return { orderId, ...parsed };
+  }
+
+  async function fetchAndParseDrsPdf(orderId) {
+    if (!orderId) return showToast('لم يتم العثور على رقم طلب DRS في الرابط');
+    showToast(`جاري سحب بيانات الطلب #${orderId}...`);
+    const parsed = await fetchDrsPdfData(orderId);
+    if (!parsed) return;
     if (parsed.fromBranch && !$('case-source-branch').value.trim()) $('case-source-branch').value = parsed.fromBranch;
     if (parsed.toBranch && !$('case-dest-branch').value.trim()) $('case-dest-branch').value = parsed.toBranch;
 
@@ -1888,6 +1898,148 @@ if (document.readyState === 'loading') {
     }
     showToast(`تم سحب ${parsed.items.length} صنف من DRS (من #${parsed.fromBranch || '-'} إلى #${parsed.toBranch || '-'})`);
   }
+
+  // ==================== STANDALONE ORDER ID LOOKUP (PHARMACY & COURIER) ====================
+  document.querySelectorAll('[data-cr-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-cr-tab]').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.cr-tab-pane').forEach((p) => p.classList.add('hidden'));
+      btn.classList.add('active');
+      const target = $(`cr-tab-${btn.dataset.crTab}`);
+      if (target) target.classList.remove('hidden');
+    });
+  });
+
+  async function runStandaloneOrderLookup(inputId, resultId, mode) {
+    const inp = $(inputId);
+    const out = $(resultId);
+    if (!inp || !out) return;
+    const orderId = extractDrsOrderId(inp.value);
+    if (!orderId) return showToast('أدخل رقم أوردر صحيحاً (مثال: 10345649)');
+    out.innerHTML = `<div class="empty-state">جاري سحب بيانات الأوردر #${orderId}...</div>`;
+
+    const data = await fetchDrsPdfData(orderId);
+    if (!data || data.items.length === 0) {
+      out.innerHTML = `<div class="empty-state">لم يتم العثور على أصناف للأوردر #${orderId}.</div>`;
+      return;
+    }
+
+    const fromInfo = data.fromBranch ? getBranchInfo(data.fromBranch) : null;
+    const toInfo = data.toBranch ? getBranchInfo(data.toBranch) : null;
+    const actionBtnHtml = mode === 'courier'
+      ? `<button type="button" class="btn-primary drs-use-for-case-btn">تسجيل كيس بهذا الأوردر</button>`
+      : `<button type="button" class="btn-primary drs-add-all-draft-btn">+ إضافة الكل للطلب الحالي</button>`;
+
+    const itemsHtml = data.items.map((it) => {
+      const m = masterBarcodeMap.get(String(it.code));
+      const imgUrl = (m && m.i) ? m.i : placeholderImg(it.code);
+      const needImg = !(m && m.i);
+      const enTitle = (m && m.e) || it.name;
+      return `
+        <div class="item-row" data-drs-code="${it.code}" data-drs-qty="${it.qty}" data-drs-name="${enTitle}">
+          <img src="${imgUrl}" alt="${enTitle}"
+            data-zoom-src="${imgUrl}" data-zoom-title="${enTitle}" data-zoom-meta="CODE: ${it.code}"
+            data-needs-img="${needImg ? '1' : '0'}" data-code="${it.code}" />
+          <div class="item-row-info">
+            ${formatItemTitleHtml(it.code, it.name)}
+            <div class="muted mono">كود #${it.code} · الكمية: ${it.qty}</div>
+          </div>
+          ${mode === 'pharmacy' ? '<button type="button" class="btn-outline drs-add-one-btn">+ إضافة</button>' : `<span class="badge badge-pending mono">×${it.qty}</span>`}
+        </div>
+      `;
+    }).join('');
+
+    out._lastDrsData = data;
+    out.innerHTML = `
+      <div class="selected-branch-banner" style="margin-top:0;margin-bottom:14px;">
+        <div>
+          <strong class="mono">DRS Order #${data.orderId}</strong>
+          <div class="muted">
+            من صيدلية: <b>#${data.fromBranch || '-'}</b> ${fromInfo ? `(${fromInfo.t})` : ''}
+            ← إلى صيدلية: <b>#${data.toBranch || '-'}</b> ${toInfo ? `(${toInfo.t})` : ''}
+            ${data.driverId ? ` · سائق #${data.driverId}` : ''}
+          </div>
+        </div>
+        ${actionBtnHtml}
+      </div>
+      <div class="courier-items-list">${itemsHtml}</div>
+    `;
+
+    out.querySelectorAll('img[data-needs-img="1"]').forEach((imgEl) => {
+      hydrateMissingImageSilently(imgEl.dataset.code, imgEl);
+    });
+  }
+
+  function wireOrderLookupTab(prefix, mode) {
+    const inp = $(`${prefix}-order-lookup-input`);
+    const btn = $(`${prefix}-order-lookup-btn`);
+    const pasteBtn = $(`${prefix}-order-paste-btn`);
+    const out = $(`${prefix}-order-lookup-result`);
+    if (!inp || !btn || !out) return;
+
+    btn.addEventListener('click', () => runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode));
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode);
+      }
+    });
+    if (pasteBtn) {
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          const clip = (await navigator.clipboard.readText() || '').trim();
+          if (!clip) return showToast('الحافظة فارغة');
+          inp.value = clip;
+          runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode);
+        } catch (_) {
+          showToast('اسمح للمتصفح بقراءة الحافظة أو الصق الرقم يدوياً');
+        }
+      });
+    }
+
+    out.addEventListener('click', (e) => {
+      const zoomEl = e.target.closest('[data-zoom-src]');
+      if (zoomEl) return openZoomModal(zoomEl.dataset.zoomSrc, zoomEl.dataset.zoomTitle, zoomEl.dataset.zoomMeta);
+
+      const d = out._lastDrsData;
+      if (!d) return;
+
+      if (e.target.closest('.drs-add-one-btn')) {
+        const row = e.target.closest('[data-drs-code]');
+        const img = row.querySelector('img')?.src || '';
+        addToDraftOrder({
+          code: row.dataset.drsCode,
+          name: row.dataset.drsName,
+          image: img,
+          sourceBranch: d.fromBranch || ''
+        }, Number(row.dataset.drsQty) || 1, e.target.closest('.drs-add-one-btn'));
+      } else if (e.target.closest('.drs-add-all-draft-btn')) {
+        out.querySelectorAll('[data-drs-code]').forEach((row) => {
+          addToDraftOrder({
+            code: row.dataset.drsCode,
+            name: row.dataset.drsName,
+            image: row.querySelector('img')?.src || '',
+            sourceBranch: d.fromBranch || ''
+          }, Number(row.dataset.drsQty) || 1, null);
+        });
+        showToast(`تمت إضافة ${d.items.length} صنف إلى الطلب الحالي`);
+      } else if (e.target.closest('.drs-use-for-case-btn')) {
+        $('case-source-branch').value = d.fromBranch || '';
+        $('case-dest-branch').value = d.toBranch || '';
+        $('case-order-url').value = `https://webservices.al-dawaa.com/drs/pdf.transfer.php?orderId=${d.orderId}`;
+        drsExtractedItems = d.items;
+        $('otp-selected-items-qty').innerHTML = d.items.map((it) => `
+          <div class="otp-qty-row">
+            <div style="flex:1;">${formatItemTitleHtml(it.code, it.name)}<span class="mono muted">#${it.code}</span></div>
+            <input type="number" min="1" value="${it.qty}" data-drs-qty-for="${it.code}" />
+          </div>
+        `).join('');
+        $('otp-modal').classList.remove('hidden');
+      }
+    });
+  }
+  wireOrderLookupTab('ph', 'pharmacy');
+  wireOrderLookupTab('cr', 'courier');
 
   function parseSmsAndFetch(txtInput) {
     const txt = String(txtInput !== undefined ? txtInput : $('drs-sms-input').value);
