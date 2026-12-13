@@ -504,14 +504,6 @@ if (document.readyState === 'loading') {
   });
 
   // ==================== MEDICINE SEARCH (LOCAL MASTER + SILENT IMAGE HYDRATION) ====================
-  const CLASS_LABELS = {
-    MDCN: 'دواء',
-    MILK: 'حليب أطفال',
-    DMSC: 'مستلزمات',
-    DIPR: 'حفاضات',
-    COSM: 'عناية وتجميل',
-    MISL: 'متنوع'
-  };
   const silentImgCache = new Map();
   const MASTER_GITHUB_URLS = [
     'https://raw.githubusercontent.com/meralmohamed121022-cyber/updatedmaster/refs/heads/main/UPDATED%20MASTER%201.json',
@@ -643,7 +635,7 @@ if (document.readyState === 'loading') {
       const db = await openMasterIdb();
       return await new Promise((resolve) => {
         const tx = db.transaction('master_store', 'readonly');
-        const getReq = tx.objectStore('master_store').get('items_v1');
+        const getReq = tx.objectStore('master_store').get('items_v2');
         getReq.onsuccess = () => resolve(getReq.result || null);
         getReq.onerror = () => resolve(null);
       });
@@ -655,7 +647,7 @@ if (document.readyState === 'loading') {
       const db = await openMasterIdb();
       await new Promise((resolve) => {
         const tx = db.transaction('master_store', 'readwrite');
-        tx.objectStore('master_store').put({ ts: Date.now(), items }, 'items_v1');
+        tx.objectStore('master_store').put({ ts: Date.now(), items }, 'items_v2');
         tx.oncomplete = resolve;
         tx.onerror = resolve;
       });
@@ -676,7 +668,7 @@ if (document.readyState === 'loading') {
           c: code,
           e: (x['Item Description'] || '').trim(),
           a: (x['أسم المنتج'] || '').trim(),
-          k: (x['Item Class'] || '').trim(),
+          k: (x['Category Level A'] || '').trim(),
           p: Number(x['Unit Price']) || 0
         };
         if (Array.isArray(x.GTIN) && x.GTIN.length) obj.g = x.GTIN.join(',');
@@ -685,6 +677,21 @@ if (document.readyState === 'loading') {
       }
     }
     return out;
+  }
+
+  function populateCategoryFilter() {
+    const sel = $('med-class-filter');
+    if (!sel) return;
+    const prev = sel.value || 'ALL';
+    const cats = new Set();
+    for (let i = 0; i < masterItemsList.length; i++) {
+      const k = masterItemsList[i].k;
+      if (k) cats.add(k);
+    }
+    const sorted = Array.from(cats).sort((a, b) => a.localeCompare(b));
+    sel.innerHTML = '<option value="ALL">جميع الأصناف</option>' +
+      sorted.map((c) => `<option value="${c}">${c}</option>`).join('');
+    sel.value = (prev === 'ALL' || cats.has(prev)) ? prev : 'ALL';
   }
 
   async function fetchMasterFromGitHub() {
@@ -700,6 +707,7 @@ if (document.readyState === 'loading') {
       masterItemsList = compacted;
       masterReady = true;
       buildMasterBarcodeIndex();
+      populateCategoryFilter();
       writeMasterCache(compacted);
       const q = $('med-search-input')?.value.trim();
       if (q && q.length >= 2) renderMedDropdown(q);
@@ -717,6 +725,7 @@ if (document.readyState === 'loading') {
         masterItemsList = cached.items;
         masterReady = true;
         buildMasterBarcodeIndex();
+        populateCategoryFilter();
         // Refresh in background if cache is older than 12 hours
         if (!cached.ts || Date.now() - cached.ts > 12 * 60 * 60 * 1000) {
           fetchMasterFromGitHub().catch(() => {});
@@ -786,6 +795,31 @@ if (document.readyState === 'loading') {
     }
   }
 
+  function mapMasterItem(it) {
+    const en = it.e || '';
+    const ar = it.a || '';
+    return {
+      code: it.c,
+      name: en || ar || `صنف #${it.c}`,
+      enName: en,
+      arName: ar,
+      itemClass: it.k || '',
+      price: it.p || 0,
+      image: it.i || '',
+      needsSilentImage: !it.i
+    };
+  }
+
+  function formatItemTitleHtml(code, fallbackName) {
+    const m = masterBarcodeMap.get(String(code || ''));
+    const en = (m && m.e) || fallbackName || `صنف #${code}`;
+    const ar = (m && m.a) || '';
+    return `
+      <strong dir="ltr" style="display:block;text-align:start;">${en}</strong>
+      ${ar && ar !== en ? `<div class="med-en-name" dir="auto">${ar}</div>` : ''}
+    `;
+  }
+
   function lookupMasterProducts(query) {
     const clean = query.trim();
     if (!clean) return [];
@@ -811,15 +845,7 @@ if (document.readyState === 'loading') {
       }
     }
     if (exactMatches.length > 0) {
-      return exactMatches.slice(0, 20).map((it) => ({
-        code: it.c,
-        name: it.a || it.e || `صنف #${it.c}`,
-        enName: it.e || '',
-        itemClass: it.k || 'MDCN',
-        price: it.p || 0,
-        image: it.i || '',
-        needsSilentImage: !it.i
-      }));
+      return exactMatches.slice(0, 20).map(mapMasterItem);
     }
 
     const qLower = clean.toLowerCase();
@@ -864,19 +890,11 @@ if (document.readyState === 'loading') {
       if (prefixMatches.length + otherMatches.length >= 80) break;
     }
 
-    const rankByClass = (a, b) => (a.k === 'MDCN' ? -1 : 1) - (b.k === 'MDCN' ? -1 : 1);
+    const rankByClass = (a, b) => (a.k === 'PHARMA-RX' ? -1 : 1) - (b.k === 'PHARMA-RX' ? -1 : 1);
     prefixMatches.sort(rankByClass);
     otherMatches.sort(rankByClass);
 
-    return [...exactMatches, ...prefixMatches, ...otherMatches].slice(0, 36).map((it) => ({
-      code: it.c,
-      name: it.a || it.e || `صنف #${it.c}`,
-      enName: it.e || '',
-      itemClass: it.k || 'MDCN',
-      price: it.p || 0,
-      image: it.i || '',
-      needsSilentImage: !it.i
-    }));
+    return [...exactMatches, ...prefixMatches, ...otherMatches].slice(0, 36).map(mapMasterItem);
   }
 
   function renderMedCards(items) {
@@ -888,21 +906,23 @@ if (document.readyState === 'loading') {
 
     grid.innerHTML = items.map((item) => {
       const initialSrc = item.image || placeholderImg(item.code);
-      const classLabel = CLASS_LABELS[item.itemClass] || item.itemClass;
+      const classLabel = item.itemClass || 'غير مصنف';
       const priceHtml = item.price ? `<span class="mono muted">${item.price} SAR</span>` : '';
+      const mainTitle = item.enName || item.name;
+      const subAr = item.arName && item.arName !== mainTitle ? item.arName : '';
       return `
       <article class="med-card" data-code="${item.code}">
-        <img class="med-thumb" src="${initialSrc}" alt="${item.name}"
+        <img class="med-thumb" src="${initialSrc}" alt="${mainTitle}"
           onerror="this.src='${placeholderImg(item.code)}'"
-          data-zoom-src="${initialSrc}" data-zoom-title="${item.name}" data-zoom-meta="CODE: ${item.code}"
+          data-zoom-src="${initialSrc}" data-zoom-title="${mainTitle}" data-zoom-meta="CODE: ${item.code}"
           data-needs-img="${item.needsSilentImage ? '1' : '0'}" />
         <div class="med-meta-row">
           <span class="mono muted">#${item.code}</span>
           <span class="med-class-badge">${classLabel}</span>
           ${priceHtml}
         </div>
-        <h4 dir="auto">${item.name}</h4>
-        ${item.enName && item.enName !== item.name ? `<div class="med-en-name" dir="ltr">${item.enName}</div>` : ''}
+        <h4 dir="ltr" style="text-align:start;">${mainTitle}</h4>
+        ${subAr ? `<div class="med-en-name" dir="auto">${subAr}</div>` : ''}
         <div class="med-foot" style="flex-wrap:wrap;">
           <input type="text" class="source-branch-mini card-source-branch mono" placeholder="من صيدلية #" title="رقم الصيدلية المطلوب منها الصنف (اختياري)" />
           <div class="qty-box">
@@ -960,15 +980,17 @@ if (document.readyState === 'loading') {
     dd._itemsMap = new Map(matches.map((m) => [m.code, m]));
     dd.innerHTML = matches.map((item) => {
       const initialSrc = item.image || placeholderImg(item.code);
-      const classLabel = CLASS_LABELS[item.itemClass] || item.itemClass;
+      const classLabel = item.itemClass || 'غير مصنف';
+      const ddTitle = item.enName || item.name;
+      const ddAr = item.arName && item.arName !== ddTitle ? item.arName : '';
       return `
         <div class="med-dd-item" data-dd-code="${item.code}">
-          <img class="med-dd-thumb" src="${initialSrc}" alt="${item.name}"
+          <img class="med-dd-thumb" src="${initialSrc}" alt="${ddTitle}"
             onerror="this.src='${placeholderImg(item.code)}'"
             data-needs-img="${item.needsSilentImage ? '1' : '0'}" data-code="${item.code}" />
           <div class="med-dd-info">
-            <strong dir="auto">${item.name}</strong>
-            ${item.enName && item.enName !== item.name ? `<div class="med-dd-en" dir="ltr">${item.enName}</div>` : ''}
+            <strong dir="ltr" style="text-align:start;">${ddTitle}</strong>
+            ${ddAr ? `<div class="med-dd-en" dir="auto">${ddAr}</div>` : ''}
             <div class="med-dd-sub">
               <span class="mono">#${item.code}</span>
               <span>${classLabel}</span>
@@ -1050,7 +1072,7 @@ if (document.readyState === 'loading') {
         <img src="${it.image || placeholderImg(it.code)}" alt="${it.name}"
           data-zoom-src="${it.image || placeholderImg(it.code)}" data-zoom-title="${it.name}" data-zoom-meta="CODE: ${it.code}" />
         <div class="item-row-info">
-          <strong dir="auto">${it.name}</strong>
+          ${formatItemTitleHtml(it.code, it.name)}
           <div class="muted mono">#${it.code}</div>
         </div>
         <input type="text" class="source-branch-mini draft-source-input mono" value="${it.sourceBranch || ''}" placeholder="من صيدلية #" title="رقم الصيدلية المطلوب منها" />
@@ -1287,7 +1309,7 @@ if (document.readyState === 'loading') {
           <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
             data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
           <div class="item-row-info">
-            <strong dir="auto">${r.item_name}</strong>
+            ${formatItemTitleHtml(r.item_code, r.item_name)}
             <div class="muted mono">مطلوب لصيدلية #${r.dest_branch} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''}</div>
           </div>
           ${isPrep
@@ -1356,7 +1378,7 @@ if (document.readyState === 'loading') {
             <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
               data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
             <div class="item-row-info">
-              <strong dir="auto">${r.item_name}</strong>
+              ${formatItemTitleHtml(r.item_code, r.item_name)}
               <div class="muted mono">#${r.item_code} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''}</div>
             </div>
             <span class="badge ${badgeCls}">${statusTxt}</span>
@@ -1573,7 +1595,7 @@ if (document.readyState === 'loading') {
             <strong>${info.t}</strong>
             <span class="mono muted">#${b}</span>
           </div>
-          <span class="muted">${info.c} · ${needsToday ? `محتاجة ${pending.length} صنف` : 'لا توجد نواقص'} · ${cases.length} Case</span>
+          <span class="muted">${info.c} · ${needsToday ? `محتاجة ${pending.length} صنف` : 'لا توجد نواقص'} · ${cases.length} كيس</span>
           <div style="display:flex;gap:8px;margin-top:4px;">
             <a href="${mapHref}" target="_blank" rel="noopener" class="btn-map" style="flex:1;padding:7px;">
               <i data-lucide="map-pin"></i><span>اللوكيشن</span>
@@ -1637,7 +1659,7 @@ if (document.readyState === 'loading') {
             <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
               data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code} · فرع #${r.dest_branch}" />
             <div class="item-row-info">
-              <strong dir="auto">${r.item_name}</strong>
+              ${formatItemTitleHtml(r.item_code, r.item_name)}
               <div class="muted mono">إلى فرع #${r.dest_branch}${srcTxt} · كود #${r.item_code} · الكمية: ${r.qty_requested}${ordTxt}</div>
             </div>
             <span class="badge ${badgeCls}">${statusTxt}</span>
@@ -1648,12 +1670,12 @@ if (document.readyState === 'loading') {
 
     const casesEl = $('courier-cases-list');
     if (cases.length === 0) {
-      casesEl.innerHTML = '<div class="empty-state">لا توجد Cases مسجلة بعد.</div>';
+      casesEl.innerHTML = '<div class="empty-state">لا توجد أكياس مسجلة بعد.</div>';
     } else {
       casesEl.innerHTML = cases.map((c, idx) => `
         <div class="item-row">
           <div class="item-row-info">
-            <strong>Case #${cases.length - idx} — إلى صيدلية #${c.dest_branch} (من صيدلية #${c.source_branch})</strong>
+            <strong>كيس #${cases.length - idx} — إلى صيدلية #${c.dest_branch} (من صيدلية #${c.source_branch})</strong>
             <div class="muted mono" dir="ltr">Source OTP: ${c.source_otp || '-'} | Dest OTP: ${c.dest_otp || '-'}</div>
             <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
           </div>
@@ -1798,7 +1820,7 @@ if (document.readyState === 'loading') {
 
     selectedItemIds.clear();
     $('otp-modal').classList.add('hidden');
-    showToast('تم حفظ الـ Case والـ OTP بنجاح');
+    showToast('تم حفظ الكيس والـ OTP بنجاح');
     renderCourierDashboard();
   });
 
@@ -1813,9 +1835,9 @@ if (document.readyState === 'loading') {
     let text = `📦 *تقرير تنقلات صيدلية #${branch} (${info.t})*\n`;
     text += `📅 ${new Date().toLocaleDateString('ar-EG')}\n`;
     text += `──────────────\n`;
-    text += `✅ *عدد الـ Cases الجاهزة:* ${cases.length}\n`;
+    text += `✅ *عدد الأكياس الجاهزة:* ${cases.length}\n`;
     cases.forEach((c, i) => {
-      text += `\n*Case ${i + 1}:* من صيدلية #${c.source_branch}\n`;
+      text += `\n*كيس ${i + 1}:* من صيدلية #${c.source_branch}\n`;
       if (c.source_otp) text += `• Source OTP: ${c.source_otp}\n`;
       if (c.dest_otp) text += `• Dest OTP: ${c.dest_otp}\n`;
       (c.items_summary || []).forEach((it) => { text += `  - ${it.name} (×${it.qty})\n`; });
