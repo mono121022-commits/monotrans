@@ -519,8 +519,111 @@ if (document.readyState === 'loading') {
     'https://raw.githubusercontent.com/meralmohamed121022-cyber/updatedmaster/refs/heads/main/UPDATED%20MASTER%203.json'
   ];
   let masterItemsList = Array.isArray(window.MASTER_ITEMS) ? window.MASTER_ITEMS : [];
+  let masterBarcodeMap = new Map();
   let masterLoadPromise = null;
   let masterReady = masterItemsList.length > 0;
+
+  function parseBarcodeGS1(rawText) {
+    if (!rawText) return { gtin: '', gtin14: '', gtin13: '', digitsOnly: '', exp: '', lot: '', sn: '', raw: '' };
+    let str = String(rawText).trim();
+    if (/^\][a-zA-Z0-9]{2}/.test(str)) str = str.substring(3);
+    str = str.replace(/[\x1d\x1e\x1f]/g, '|').replace(/^[|]+/, '').trim();
+
+    let gtin14 = '';
+    let exp = '';
+    let lot = '';
+    let sn = '';
+
+    const urlMatch = str.match(/\/01\/(\d{14})/);
+    if (urlMatch) gtin14 = urlMatch[1];
+
+    if (!gtin14 && /\(01\)(\d{14})/.test(str)) {
+      const mG = str.match(/\(01\)(\d{14})/);
+      if (mG) gtin14 = mG[1];
+      const mE = str.match(/\(17\)(\d{6})/);
+      if (mE) exp = mE[1];
+      const mL = str.match(/\(10\)([^()|]+)/);
+      if (mL) lot = mL[1].trim();
+      const mS = str.match(/\(21\)([^()|]+)/);
+      if (mS) sn = mS[1].trim();
+    }
+
+    if (!gtin14 && str.startsWith('01') && /^\d{16}/.test(str)) {
+      gtin14 = str.substring(2, 16);
+      let rem = str.substring(16);
+      while (rem.length > 0) {
+        if (rem.startsWith('|')) { rem = rem.substring(1); continue; }
+        if (rem.startsWith('17') && rem.length >= 8 && /^\d{6}/.test(rem.substring(2, 8))) {
+          exp = rem.substring(2, 8); rem = rem.substring(8);
+        } else if (rem.startsWith('10')) {
+          rem = rem.substring(2);
+          const endIdx = rem.indexOf('|');
+          if (endIdx === -1) {
+            const nextAi = rem.search(/(?:17\d{6}|21[A-Za-z0-9]+)/);
+            if (nextAi > 0) { lot = rem.substring(0, nextAi); rem = rem.substring(nextAi); }
+            else { lot = rem; rem = ''; }
+          } else { lot = rem.substring(0, endIdx); rem = rem.substring(endIdx + 1); }
+        } else if (rem.startsWith('21')) {
+          rem = rem.substring(2);
+          const endIdx = rem.indexOf('|');
+          if (endIdx === -1) { sn = rem; rem = ''; }
+          else { sn = rem.substring(0, endIdx); rem = rem.substring(endIdx + 1); }
+        } else break;
+      }
+    }
+
+    if (!gtin14) {
+      const anyG = str.match(/(?:^|\D)01(\d{14})(?:17\d{6}|10|21|\D|$)/);
+      if (anyG) gtin14 = anyG[1];
+    }
+
+    const digitsOnly = str.replace(/\D/g, '');
+    if (!gtin14) {
+      if (digitsOnly.length === 14) gtin14 = digitsOnly;
+      else if (digitsOnly.length === 13) gtin14 = '0' + digitsOnly;
+      else if (digitsOnly.length >= 16 && digitsOnly.startsWith('01')) gtin14 = digitsOnly.substring(2, 16);
+      else if (digitsOnly.length >= 14) gtin14 = digitsOnly.substring(0, 14);
+    }
+
+    let gtin13 = '';
+    if (gtin14) gtin13 = gtin14.startsWith('0') ? gtin14.substring(1) : gtin14;
+    else if (digitsOnly.length === 13) { gtin13 = digitsOnly; gtin14 = '0' + digitsOnly; }
+
+    return {
+      gtin: gtin13 || gtin14 || digitsOnly || str,
+      gtin14,
+      gtin13,
+      digitsOnly,
+      exp,
+      lot,
+      sn,
+      raw: rawText
+    };
+  }
+
+  function buildMasterBarcodeIndex() {
+    masterBarcodeMap.clear();
+    for (let i = 0; i < masterItemsList.length; i++) {
+      const it = masterItemsList[i];
+      if (!it) continue;
+      if (it.c) {
+        masterBarcodeMap.set(it.c, it);
+        const cNoZ = it.c.replace(/^0+/, '');
+        if (cNoZ) masterBarcodeMap.set(cNoZ, it);
+      }
+      if (it.g) {
+        const parts = it.g.split(',');
+        for (let j = 0; j < parts.length; j++) {
+          const g = parts[j].trim();
+          if (!g) continue;
+          masterBarcodeMap.set(g, it);
+          const gNoZ = g.replace(/^0+/, '');
+          if (gNoZ) masterBarcodeMap.set(gNoZ, it);
+        }
+      }
+    }
+  }
+  if (masterReady) buildMasterBarcodeIndex();
 
   function openMasterIdb() {
     return new Promise((resolve, reject) => {
@@ -596,6 +699,7 @@ if (document.readyState === 'loading') {
     if (compacted.length > 0) {
       masterItemsList = compacted;
       masterReady = true;
+      buildMasterBarcodeIndex();
       writeMasterCache(compacted);
       const q = $('med-search-input')?.value.trim();
       if (q && q.length >= 2) renderMedDropdown(q);
@@ -612,6 +716,7 @@ if (document.readyState === 'loading') {
       if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
         masterItemsList = cached.items;
         masterReady = true;
+        buildMasterBarcodeIndex();
         // Refresh in background if cache is older than 12 hours
         if (!cached.ts || Date.now() - cached.ts > 12 * 60 * 60 * 1000) {
           fetchMasterFromGitHub().catch(() => {});
@@ -686,11 +791,41 @@ if (document.readyState === 'loading') {
     if (!clean) return [];
     const master = masterItemsList;
     const classFilter = $('med-class-filter') ? $('med-class-filter').value : 'ALL';
+    const parsedGS1 = parseBarcodeGS1(clean);
+    const gs1Candidates = [
+      clean,
+      parsedGS1.gtin14,
+      parsedGS1.gtin13,
+      parsedGS1.gtin14 ? parsedGS1.gtin14.replace(/^0+/, '') : '',
+      parsedGS1.digitsOnly,
+      parsedGS1.digitsOnly ? parsedGS1.digitsOnly.replace(/^0+/, '') : ''
+    ].filter(Boolean);
+
+    const exactMatches = [];
+    const exactSeen = new Set();
+    for (const cand of gs1Candidates) {
+      const hit = masterBarcodeMap.get(cand);
+      if (hit && !exactSeen.has(hit.c)) {
+        exactSeen.add(hit.c);
+        exactMatches.push(hit);
+      }
+    }
+    if (exactMatches.length > 0) {
+      return exactMatches.slice(0, 20).map((it) => ({
+        code: it.c,
+        name: it.a || it.e || `صنف #${it.c}`,
+        enName: it.e || '',
+        itemClass: it.k || 'MDCN',
+        price: it.p || 0,
+        image: it.i || '',
+        needsSilentImage: !it.i
+      }));
+    }
+
     const qLower = clean.toLowerCase();
     const tokens = qLower.split(/\s+/).filter(Boolean);
     const isNumeric = /^\d+$/.test(clean);
 
-    const exactMatches = [];
     const prefixMatches = [];
     const otherMatches = [];
 
@@ -1251,9 +1386,14 @@ if (document.readyState === 'loading') {
       zxingReader = new ZXing.BrowserMultiFormatReader();
       await zxingReader.decodeFromVideoDevice(null, 'scanner-video', (result) => {
         if (result) {
-          const code = result.getText();
+          const raw = result.getText();
+          const parsed = parseBarcodeGS1(raw);
+          const cleanCode = parsed.gtin13 || parsed.gtin14 || parsed.gtin || raw;
           closeScanner();
-          $('med-search-input').value = code;
+          $('med-search-input').value = cleanCode;
+          if (parsed.exp || parsed.lot) {
+            showToast(`تم قراءة الباركود: ${cleanCode}${parsed.exp ? ` · EXP: ${parsed.exp}` : ''}`);
+          }
           runMedicineSearch();
         }
       });
