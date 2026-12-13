@@ -1287,6 +1287,19 @@ if (document.readyState === 'loading') {
     }
   }
 
+  function getCourierDisplayName(courierCode) {
+    if (!courierCode) return 'غير محدد';
+    const cStr = String(courierCode).trim();
+    try {
+      const dir = JSON.parse(localStorage.getItem(LS_COURIERS_DIR) || '{}');
+      const found = dir[cStr] || Object.values(dir).find((c) => String(c.courier_code) === cStr);
+      if (found && found.name) return `${found.name} (ID: ${cStr})`;
+    } catch (_) {}
+    const inBranch = assignedCouriersForBranch.find((c) => String(c.courier_code) === cStr);
+    if (inBranch && inBranch.name) return `${inBranch.name} (ID: ${cStr})`;
+    return `مندوب #${cStr}`;
+  }
+
   async function loadPharmacyIncoming() {
     const list = $('ph-incoming-list');
     const badge = $('ph-incoming-badge');
@@ -1305,16 +1318,19 @@ if (document.readyState === 'loading') {
     list.innerHTML = rows.map((r) => {
       const isPrep = r.status === 'prepared';
       return `
-        <div class="item-row">
+        <div class="item-row" data-inc-id="${r.id}">
           <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
             data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
           <div class="item-row-info">
             ${formatItemTitleHtml(r.item_code, r.item_name)}
             <div class="muted mono">مطلوب لصيدلية #${r.dest_branch} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''}</div>
           </div>
-          ${isPrep
-            ? '<span class="badge badge-prepared">تم التجهيز ✓</span>'
-            : `<button type="button" class="btn-primary mark-prepared-btn" data-req-id="${r.id}">تم التجهيز</button>`}
+          <div class="prep-otp-group">
+            <input type="text" class="source-branch-mini prep-otp-input mono" value="${r.source_otp || ''}" placeholder="OTP (اختياري)" title="أدخل رمز OTP التحضير (اختياري)" />
+            ${isPrep
+              ? `<button type="button" class="btn-outline save-prep-otp-btn" data-req-id="${r.id}">تم التجهيز ✓ (حفظ OTP)</button>`
+              : `<button type="button" class="btn-primary mark-prepared-btn" data-req-id="${r.id}">تم التجهيز</button>`}
+          </div>
         </div>
       `;
     }).join('');
@@ -1325,19 +1341,28 @@ if (document.readyState === 'loading') {
     $('ph-incoming-list').addEventListener('click', async (e) => {
       const zoomEl = e.target.closest('[data-zoom-src]');
       if (zoomEl) return openZoomModal(zoomEl.dataset.zoomSrc, zoomEl.dataset.zoomTitle, zoomEl.dataset.zoomMeta);
-      const btn = e.target.closest('.mark-prepared-btn');
+      const btn = e.target.closest('.mark-prepared-btn, .save-prep-otp-btn');
       if (!btn) return;
       const reqId = btn.dataset.reqId;
+      const rowEl = btn.closest('[data-inc-id]');
+      const otpInp = rowEl ? rowEl.querySelector('.prep-otp-input') : null;
+      const sourceOtp = otpInp ? otpInp.value.trim() : '';
+
       const local = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]');
       const idx = local.findIndex((r) => r.id === reqId);
       if (idx !== -1) {
         local[idx].status = 'prepared';
+        if (sourceOtp) local[idx].source_otp = sourceOtp;
         localStorage.setItem(LS_LOCAL_REQS, JSON.stringify(local));
       }
       if (sb) {
-        try { await sb.from('transfer_requests').update({ status: 'prepared' }).eq('id', reqId); } catch (_) {}
+        try {
+          const patch = { status: 'prepared' };
+          if (sourceOtp) patch.source_otp = sourceOtp;
+          await sb.from('transfer_requests').update(patch).eq('id', reqId);
+        } catch (_) {}
       }
-      showToast('تم تأكيد تجهيز الصنف للصيدلية الطالبة');
+      showToast(sourceOtp ? `تم تأكيد التجهيز وحفظ OTP (${sourceOtp})` : 'تم تأكيد تجهيز الصنف للصيدلية الطالبة');
       loadPharmacyIncoming();
     });
   }
@@ -1371,8 +1396,25 @@ if (document.readyState === 'loading') {
         : (dayKey === yestKey ? `أمس (${dayKey})` : new Date(dayKey).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' }));
 
       const rowsHtml = dayRows.map((r) => {
-        const badgeCls = r.status === 'fulfilled' ? 'badge-fulfilled' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending');
-        const statusTxt = r.status === 'fulfilled' ? 'تم التسليم' : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'قيد الانتظار');
+        const badgeCls = r.status === 'fulfilled'
+          ? 'badge-fulfilled'
+          : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending'));
+        const statusTxt = r.status === 'fulfilled'
+          ? 'تم التسليم'
+          : (r.status === 'prepared'
+            ? `تم التجهيز من صيدلية #${r.source_branch || '-'}${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}`
+            : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'قيد الانتظار'));
+
+        const courierText = r.courier_code
+          ? getCourierDisplayName(r.courier_code)
+          : (assignedCouriersForBranch.length > 0 ? assignedCouriersForBranch.map((c) => `${c.name || 'مندوب'} (ID: ${c.courier_code})`).join(' · ') : 'المندوب');
+        let routeLabel = `مُرسل إلى: ${courierText}`;
+        if (r.target_type === 'pharmacy') {
+          routeLabel = `مطلوب من: صيدلية #${r.source_branch || '-'}`;
+        } else if (r.target_type === 'both' || r.source_branch) {
+          routeLabel = `مُرسل إلى: ${courierText} + صيدلية #${r.source_branch}`;
+        }
+
         return `
           <div class="item-row">
             <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
@@ -1380,6 +1422,7 @@ if (document.readyState === 'loading') {
             <div class="item-row-info">
               ${formatItemTitleHtml(r.item_code, r.item_name)}
               <div class="muted mono">#${r.item_code} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''}</div>
+              <div class="route-box" dir="auto">${routeLabel}</div>
             </div>
             <span class="badge ${badgeCls}">${statusTxt}</span>
           </div>
@@ -1649,7 +1692,7 @@ if (document.readyState === 'loading') {
           : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending'));
         const statusTxt = r.status === 'fulfilled'
           ? 'مكتمل'
-          : (r.status === 'prepared' ? 'جاهز للاستلام' : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'مطلوب'));
+          : (r.status === 'prepared' ? `جاهز للاستلام${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}` : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'مطلوب'));
         const checked = selectedItemIds.has(r.id) ? 'checked' : '';
         const srcTxt = r.source_branch ? ` · من صيدلية #${r.source_branch}` : '';
         const ordTxt = r.order_code ? ` · ${r.order_code}` : '';

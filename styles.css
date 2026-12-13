@@ -445,3 +445,11 @@ input, select, textarea {
 #branches-modal .modal-box { overflow: visible; min-height: 340px; }
 #courier-branch-dropdown { max-height: 175px; }
 .assigned-chips { max-height: 180px; overflow-y: auto; }
+
+.route-box {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 5px;
+  padding: 4px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700;
+  background: rgba(24, 24, 27, 0.05); border: 1px solid var(--border); color: var(--ink);
+}
+body.dark .route-box { background: rgba(255, 255, 255, 0.06); }
+.prep-otp-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }

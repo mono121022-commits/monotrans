@@ -132,7 +132,7 @@
           <strong class="mono" id="kpi-pending">0</strong>
         </div>
         <div class="kpi-card">
-          <span class="kpi-label">الـ Cases المسجلة</span>
+          <span class="kpi-label">الأكياس المسجلة</span>
           <strong class="mono" id="kpi-cases">0</strong>
         </div>
         <div class="kpi-card">
@@ -219,10 +219,6 @@
             </div>
             <select id="med-class-filter" class="med-filter-select" aria-label="تصنيف الأصناف">
               <option value="ALL" selected>جميع الأصناف</option>
-              <option value="MDCN">أدوية فقط (MDCN)</option>
-              <option value="MILK">حليب أطفال (MILK)</option>
-              <option value="DMSC">مستلزمات (DMSC)</option>
-              <option value="COSM">عناية وتجميل (COSM)</option>
             </select>
             <button type="button" class="btn-primary" id="med-search-btn">
               <i data-lucide="search"></i>
@@ -302,7 +298,7 @@
           <div class="panel-head">
             <div>
               <h2 id="courier-welcome">مرحباً</h2>
-              <p class="muted">إدارة الصيدليات المخصصة، الاحتياجات اليومية، الـ Cases والتقارير</p>
+              <p class="muted">إدارة الصيدليات المخصصة، الاحتياجات اليومية، الأكياس والتقارير</p>
             </div>
             <div class="head-actions">
               <button type="button" class="btn-outline" id="manage-branches-btn">
@@ -338,7 +334,7 @@
           <span id="selection-count-label">تم تحديد 0 صنف</span>
           <button type="button" class="btn-primary" id="open-otp-modal-btn">
             <i data-lucide="key-round"></i>
-            <span>تعيين OTP / إنشاء Case</span>
+            <span>تعيين OTP / تسجيل كيس</span>
           </button>
         </div>
 
@@ -362,7 +358,7 @@
 
         <!-- Cases Breakdown -->
         <div class="panel">
-          <h3>الـ Cases ورموز الـ OTP المسجلة</h3>
+          <h3>الأكياس ورموز الـ OTP المسجلة</h3>
           <div id="courier-cases-list" class="cases-list"></div>
         </div>
       </div>
@@ -424,7 +420,7 @@
   <div id="otp-modal" class="modal hidden" aria-hidden="true">
     <div class="modal-box">
       <div class="modal-head">
-        <strong>إنشاء Case وتعيين OTP</strong>
+        <strong>تسجيل كيس وتعيين OTP</strong>
         <button type="button" class="icon-btn" id="close-otp-btn"><i data-lucide="x"></i></button>
       </div>
 
@@ -462,7 +458,7 @@
 
       <div id="otp-selected-items-qty" class="otp-items-qty"></div>
 
-      <button type="button" class="btn-primary full-w" id="save-case-btn">حفظ الـ Case والـ OTP</button>
+      <button type="button" class="btn-primary full-w" id="save-case-btn">حفظ الكيس والـ OTP</button>
     </div>
   </div>
 
