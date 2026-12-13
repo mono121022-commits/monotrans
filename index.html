@@ -55,12 +55,11 @@
 
       <div class="topbar-actions">
         <span id="topbar-session-badge" class="pill-btn hidden"></span>
-        <button type="button" class="pill-btn hidden" id="topbar-logout-btn">
+        <button type="button" class="icon-btn icon-btn-lg hidden" id="topbar-logout-btn" title="تسجيل خروج" aria-label="تسجيل خروج">
           <i data-lucide="log-out"></i>
-          <span data-i18n="logout">تسجيل خروج</span>
         </button>
         <button type="button" class="pill-btn mono" id="lang-toggle-btn" title="Switch Language / تغيير اللغة">EN</button>
-        <button type="button" class="icon-btn" id="theme-toggle-btn" title="تبديل المظهر">
+        <button type="button" class="icon-btn icon-btn-lg" id="theme-toggle-btn" title="تبديل المظهر" aria-label="تبديل المظهر">
           <i data-lucide="moon"></i>
         </button>
       </div>
@@ -85,14 +84,12 @@
               <button type="button" class="tab-btn" data-ph-tab="incoming"><span data-i18n="tab_incoming">طلبات مطلوبة مني</span> <span id="ph-incoming-badge" class="badge badge-pending hidden">0</span></button>
               <button type="button" class="tab-btn" data-ph-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
             </div>
-            <div class="head-actions">
-              <button type="button" class="btn-outline" id="enable-alerts-btn" title="تفعيل إشعارات الطلبات الجديدة والكاميرا">
+            <div class="head-actions" style="gap:6px;">
+              <button type="button" class="icon-btn icon-btn-lg" id="enable-alerts-btn" title="تفعيل الإشعارات" aria-label="تفعيل الإشعارات">
                 <i data-lucide="bell-ring"></i>
-                <span id="enable-alerts-label">تفعيل الإشعارات</span>
               </button>
-              <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map">
+              <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map btn-map-icon-only" title="اللوكيشن" aria-label="اللوكيشن">
                 <i data-lucide="map-pin"></i>
-                <span data-i18n="location">اللوكيشن</span>
               </a>
             </div>
           </div>
@@ -111,14 +108,9 @@
               <button type="button" class="tab-btn active" data-cr-tab="main" data-i18n="tab_cr_main">المتابعة والأكياس</button>
               <button type="button" class="tab-btn" data-cr-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
             </div>
-            <div class="head-actions">
-              <button type="button" class="btn-outline" id="manage-branches-btn">
+            <div class="head-actions" style="gap:6px;">
+              <button type="button" class="icon-btn icon-btn-lg" id="manage-branches-btn" title="تعديل صيدلياتي" aria-label="تعديل صيدلياتي">
                 <i data-lucide="settings-2"></i>
-                <span data-i18n="manage_branches">تعديل صيدلياتي</span>
-              </button>
-              <button type="button" class="btn-outline danger-text" id="courier-logout-btn">
-                <i data-lucide="log-out"></i>
-                <span data-i18n="exit">خروج</span>
               </button>
             </div>
           </div>
@@ -386,7 +378,8 @@
         <!-- Active Pharmacies Quick Boxes (Only pharmacies with requests) -->
         <div id="courier-active-branches-strip" class="active-branches-strip hidden"></div>
 
-        <!-- Pharmacies Summary Cards (Needs Today vs Not) -->
+        <!-- Pharmacies Summary Swipe Carousel -->
+        <div id="courier-branches-carousel-head" class="branches-carousel-head hidden"></div>
         <div id="courier-branches-grid" class="branches-grid"></div>
 
         <!-- Action Bar for Selected Items -->

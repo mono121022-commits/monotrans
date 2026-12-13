@@ -2294,11 +2294,13 @@ if (document.readyState === 'loading') {
     loadCourierSession();
   });
 
-  $('courier-logout-btn').addEventListener('click', () => {
-    localStorage.removeItem(LS_COURIER);
-    courierProfile = null;
-    loadCourierSession();
-  });
+  if ($('courier-logout-btn')) {
+    $('courier-logout-btn').addEventListener('click', () => {
+      localStorage.removeItem(LS_COURIER);
+      courierProfile = null;
+      loadCourierSession();
+    });
+  }
 
   async function saveCourierBranches() {
     courierProfile.assigned_branches = [...new Set((courierProfile.assigned_branches || []).map(normBranch).filter(Boolean))];
@@ -2505,6 +2507,32 @@ if (document.readyState === 'loading') {
     }).join('');
     $('courier-branches-grid').innerHTML = cardsHtml || '<div class="empty-state">لا توجد صيدليات مطابقة للتصفية المحددة.</div>';
 
+    const carouselHead = $('courier-branches-carousel-head');
+    if (carouselHead) {
+      if (assigned.length > 0) {
+        carouselHead.innerHTML = `
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${currentLang === 'en' ? 'My Pharmacies' : 'صيدلياتي'}</strong>
+            <span class="cr-order-pill mono">${assigned.length} ${currentLang === 'en' ? 'Branches' : 'صيدلية'}</span>
+            <span class="muted" style="font-size:0.78rem;">↔ ${currentLang === 'en' ? 'Swipe left / right' : 'اسحب يمين وشمال للتنقل'}</span>
+          </div>
+          <div class="branches-carousel-nav">
+            <button type="button" class="carousel-arrow-btn" id="branches-scroll-prev" title="${currentLang === 'en' ? 'Previous' : 'السابق'}">‹</button>
+            <button type="button" class="carousel-arrow-btn" id="branches-scroll-next" title="${currentLang === 'en' ? 'Next' : 'التالي'}">›</button>
+          </div>
+        `;
+        carouselHead.classList.remove('hidden');
+        $('branches-scroll-prev')?.addEventListener('click', () => {
+          $('courier-branches-grid')?.scrollBy({ left: currentLang === 'ar' ? 290 : -290, behavior: 'smooth' });
+        });
+        $('branches-scroll-next')?.addEventListener('click', () => {
+          $('courier-branches-grid')?.scrollBy({ left: currentLang === 'ar' ? -290 : 290, behavior: 'smooth' });
+        });
+      } else {
+        carouselHead.classList.add('hidden');
+      }
+    }
+
     // Active-requests-only pharmacy quick boxes
     const activeStrip = $('courier-active-branches-strip');
     if (activeStrip) {
@@ -2573,6 +2601,9 @@ if (document.readyState === 'loading') {
   });
 
   const inlineTakeQtyMap = new Map();
+  const inlineDeckIndexMap = new Map();
+  let courierItemsViewMode = 'deck'; // 'deck' (default inline swipe) | 'list'
+  const PH_COLORS = ['#D94E28', '#2563EB', '#15803D', '#7C3AED', '#0D9488', '#DB2777'];
 
   function renderCourierFilteredData() {
     const filterVal = $('courier-branch-filter').value;
@@ -2618,21 +2649,32 @@ if (document.readyState === 'loading') {
         return String(a[0]).localeCompare(String(b[0]));
       });
 
-      // Quick Jump Boxes at the top
+      // Quick Jump Boxes at the top + View Mode toggle
       const quickJumpHtml = `
-        <div class="courier-quick-jump-bar">
-          <span class="quick-jump-label">انتقال سريع للصيدلية:</span>
-          ${sortedBranchEntries.map(([bKey, bRows]) => `
-            <button type="button" class="quick-ph-jump-btn" data-jump-branch="${bKey}">
-              <span class="mono">صيدلية #${bKey}</span>
-              <span class="quick-ph-jump-count mono">${bRows.length}</span>
-            </button>
-          `).join('')}
+        <div class="courier-quick-jump-bar" style="justify-content:space-between;">
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <span class="quick-jump-label">${t('quick_jump_ph')}</span>
+            ${sortedBranchEntries.map(([bKey, bRows], idx) => {
+              const col = PH_COLORS[idx % PH_COLORS.length];
+              return `
+                <button type="button" class="quick-ph-jump-btn" data-jump-branch="${bKey}" style="border-color:${col};">
+                  <span class="mono">${t('ph_badge', { b: bKey })}</span>
+                  <span class="quick-ph-jump-count mono" style="color:${col};">${bRows.length}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+          <button type="button" class="btn-outline" id="toggle-cr-view-mode" style="padding:5px 11px;font-size:0.78rem;">
+            ${courierItemsViewMode === 'deck'
+              ? (currentLang === 'en' ? '☰ List View' : '☰ عرض كقائمة')
+              : (currentLang === 'en' ? '🃏 Swipe View' : '🃏 عرض سويب')}
+          </button>
         </div>
       `;
 
-      // Render each Pharmacy -> grouped by Order Code + Date with Wide Header Box
-      const groupsHtml = sortedBranchEntries.map(([bKey, bRows]) => {
+      // Render each Pharmacy -> grouped by Order Code + Date with Wide Header Box + Distinct Color
+      const groupsHtml = sortedBranchEntries.map(([bKey, bRows], bIdx) => {
+        const phColor = PH_COLORS[bIdx % PH_COLORS.length];
         const bInfo = getBranchInfo(bKey);
         const orderMap = new Map();
         bRows.forEach((r) => {
@@ -2642,13 +2684,89 @@ if (document.readyState === 'loading') {
           orderMap.get(oKey).rows.push(r);
         });
 
-        const ordersHtml = Array.from(orderMap.values()).map((grp) => {
+        const ordersHtml = Array.from(orderMap.values()).map((grp, gIdx) => {
           const dt = grp.createdAt ? new Date(grp.createdAt) : null;
           const dateLabel = fmtDayLabel(grp.dk);
           const timeLabel = dt ? dt.toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
           const isTodayGrp = grp.dk === todayKey;
+          const deckId = `deck-${bKey}-${gIdx}`;
 
-          const rowsHtml = grp.rows.map((r) => {
+          const renderDeckContent = () => {
+            const curIdx = Math.min(grp.rows.length - 1, Math.max(0, inlineDeckIndexMap.get(deckId) || 0));
+            inlineDeckIndexMap.set(deckId, curIdx);
+            const r = grp.rows[curIdx];
+            const reqQty = Number(r.qty_requested) || 1;
+            const fulQty = Number(r.qty_fulfilled) || 0;
+            const remQty = Math.max(0, reqQty - fulQty);
+            const isNotFound = r.status === 'not_found';
+            const badgeCls = r.status === 'fulfilled'
+              ? 'badge-fulfilled'
+              : (isNotFound
+                ? 'badge-not-found'
+                : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending')));
+            let statusTxt = t('status_needed');
+            if (r.status === 'fulfilled') statusTxt = t('status_fulfilled_cr');
+            else if (isNotFound) {
+              statusTxt = fulQty > 0
+                ? (currentLang === 'en' ? `Prepared ${fulQty}, missing ${remQty} (${t('status_closed')})` : `تم تحضير ${fulQty} وناقص ${remQty} لم يجده المندوب (مغلق)`)
+                : `${t('status_not_found')} (${t('status_closed')})`;
+            } else if (r.status === 'prepared') {
+              statusTxt = currentLang === 'en' ? `Ready${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}` : `جاهز للاستلام${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}`;
+            } else if (r.status === 'partial') {
+              statusTxt = currentLang === 'en' ? `Partial (${fulQty}/${reqQty})` : `جزئي (${fulQty}/${reqQty})`;
+            }
+            const checked = selectedItemIds.has(r.id) ? 'checked' : '';
+            const takeVal = inlineTakeQtyMap.get(r.id) ?? (remQty || reqQty);
+            const reqTime = new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' });
+            const srcTxt = r.source_branch ? ` · ${t('from_ph', { b: r.source_branch })}` : '';
+
+            return `
+              <div class="inline-swipe-deck" data-deck-id="${deckId}" data-item-card-id="${r.id}">
+                <div class="inline-deck-topbar">
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    ${(r.status !== 'fulfilled' && !isNotFound) ? `<input type="checkbox" class="item-check" data-id="${r.id}" ${checked} />` : ''}
+                    <strong class="mono">${curIdx + 1} / ${grp.rows.length}</strong>
+                  </div>
+                  <span class="badge ${badgeCls}">${statusTxt}</span>
+                </div>
+                <div class="inline-deck-stage" data-deck-stage="${deckId}">
+                  ${grp.rows.length > 1 ? `<button type="button" class="swipe-nav-btn prev" data-deck-nav="${deckId}" data-dir="-1">‹</button>` : ''}
+                  <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                    data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+                  ${grp.rows.length > 1 ? `<button type="button" class="swipe-nav-btn next" data-deck-nav="${deckId}" data-dir="1">›</button>` : ''}
+                </div>
+                <div class="inline-deck-info">
+                  ${formatItemTitleHtml(r.item_code, r.item_name)}
+                  <div class="muted mono">${t('code_lbl')} #${r.item_code}${srcTxt} · 🕒 ${reqTime}</div>
+                  ${buildQtyBoxesAndProgressHtml(r, (r.status !== 'fulfilled' && !isNotFound) ? `
+                    <label class="qty-pill">
+                      <span>${t('bring_lbl')}</span>
+                      <input type="number" class="inline-take-input mono" min="1" value="${takeVal}" data-inline-qty="${r.id}" />
+                    </label>
+                  ` : '')}
+                  <div class="inline-deck-actions">
+                    ${(r.status !== 'fulfilled' && !isNotFound) ? `<button type="button" class="cr-quick-otp-btn" data-otp-item="${r.id}">🔑 OTP</button>` : ''}
+                    ${r.status !== 'fulfilled' ? `<button type="button" class="btn-not-found-outline cr-not-found-btn ${isNotFound ? 'is-active' : ''}" data-not-found="${r.id}">${isNotFound ? t('reopen_item') : t('not_found_short')}</button>` : ''}
+                    <button type="button" class="btn-danger-outline cr-del-req-btn" data-del-req="${r.id}">${t('delete')}</button>
+                  </div>
+                </div>
+                ${grp.rows.length > 1 ? `
+                  <div class="swipe-thumbs-strip">
+                    ${grp.rows.map((it, idx) => `
+                      <button type="button" class="swipe-thumb-card ${idx === curIdx ? 'active' : ''}" data-deck-jump="${deckId}" data-idx="${idx}">
+                        <img src="${it.item_image || formatImgUrl(it.item_code)}" alt="${it.item_name}" />
+                        <span class="swipe-thumb-qty mono">Qty: ${it.qty_requested || 1}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          };
+
+          const rowsHtml = courierItemsViewMode === 'deck'
+            ? renderDeckContent()
+            : grp.rows.map((r) => {
             const reqQty = Number(r.qty_requested) || 1;
             const fulQty = Number(r.qty_fulfilled) || 0;
             const remQty = Math.max(0, reqQty - fulQty);
@@ -2714,10 +2832,10 @@ if (document.readyState === 'loading') {
           }).join('');
 
           return `
-            <div class="cr-pharmacy-order-group" id="cr-branch-group-${bKey}">
-              <div class="cr-pharmacy-order-banner">
+            <div class="cr-pharmacy-order-group" id="cr-branch-group-${bKey}" style="border-inline-start:6px solid ${phColor};">
+              <div class="cr-pharmacy-order-banner" style="border-color:${phColor}55;background:linear-gradient(135deg,${phColor}1f,${phColor}08);">
                 <div class="cr-banner-title">
-                  <span class="cr-banner-branch-num mono">${t('ph_badge', { b: bKey })}</span>
+                  <span class="cr-banner-branch-num mono" style="background:${phColor};">${t('ph_badge', { b: bKey })}</span>
                   <strong style="font-size:1rem;">${bInfo.t}</strong>
                 </div>
                 <div class="cr-banner-meta">
@@ -2826,6 +2944,27 @@ if (document.readyState === 'loading') {
   });
 
   $('courier-items-list').addEventListener('click', async (e) => {
+    if (e.target.closest('#toggle-cr-view-mode')) {
+      courierItemsViewMode = courierItemsViewMode === 'deck' ? 'list' : 'deck';
+      renderCourierFilteredData();
+      return;
+    }
+    const deckNav = e.target.closest('[data-deck-nav]');
+    if (deckNav) {
+      const did = deckNav.dataset.deckNav;
+      const dir = Number(deckNav.dataset.dir) || 1;
+      const thumbs = document.querySelectorAll(`[data-deck-jump="${CSS.escape(did)}"]`).length;
+      const cur = inlineDeckIndexMap.get(did) || 0;
+      inlineDeckIndexMap.set(did, (cur + dir + Math.max(1, thumbs)) % Math.max(1, thumbs));
+      renderCourierFilteredData();
+      return;
+    }
+    const deckJump = e.target.closest('[data-deck-jump]');
+    if (deckJump) {
+      inlineDeckIndexMap.set(deckJump.dataset.deckJump, Number(deckJump.dataset.idx) || 0);
+      renderCourierFilteredData();
+      return;
+    }
     const otpBtn = e.target.closest('.cr-quick-otp-btn');
     if (otpBtn) {
       openOtpModalForSelection(otpBtn.dataset.otpItem);
@@ -2895,6 +3034,29 @@ if (document.readyState === 'loading') {
       renderCourierDashboard();
     }
   });
+
+  let inlineSwipeStartX = 0;
+  $('courier-items-list').addEventListener('touchstart', (e) => {
+    if (e.target.closest('[data-deck-stage]')) {
+      inlineSwipeStartX = e.changedTouches[0].clientX;
+    } else {
+      inlineSwipeStartX = 0;
+    }
+  }, { passive: true });
+  $('courier-items-list').addEventListener('touchend', (e) => {
+    const stage = e.target.closest('[data-deck-stage]');
+    if (!stage || !inlineSwipeStartX) return;
+    const dx = e.changedTouches[0].clientX - inlineSwipeStartX;
+    inlineSwipeStartX = 0;
+    if (Math.abs(dx) < 40) return;
+    const did = stage.dataset.deckStage;
+    const thumbs = document.querySelectorAll(`[data-deck-jump="${CSS.escape(did)}"]`).length;
+    if (thumbs <= 1) return;
+    const dir = dx > 0 ? -1 : 1;
+    const cur = inlineDeckIndexMap.get(did) || 0;
+    inlineDeckIndexMap.set(did, (cur + dir + thumbs) % thumbs);
+    renderCourierFilteredData();
+  }, { passive: true });
 
   $('courier-cases-list').addEventListener('click', async (e) => {
     const jumpCase = e.target.closest('.case-source-jump-box');
@@ -3979,19 +4141,18 @@ if (document.readyState === 'loading') {
 
   function syncAlertsButtonState(forceActive = false) {
     const btn = $('enable-alerts-btn');
-    const lbl = $('enable-alerts-label');
     if (!btn) return;
     const nPerm = 'Notification' in window ? Notification.permission : 'unsupported';
     const savedOn = localStorage.getItem('mono_alerts_enabled') === '1';
     btn.classList.remove('alerts-active', 'alerts-denied');
     if (nPerm === 'granted' || (forceActive && nPerm !== 'denied') || (savedOn && nPerm !== 'denied')) {
       btn.classList.add('alerts-active');
-      if (lbl) lbl.textContent = 'الإشعارات مفعّلة ✓';
+      btn.title = currentLang === 'en' ? 'Alerts Enabled ✓' : 'الإشعارات مفعّلة ✓';
     } else if (nPerm === 'denied') {
       btn.classList.add('alerts-denied');
-      if (lbl) lbl.textContent = 'الإشعارات محظورة';
+      btn.title = currentLang === 'en' ? 'Alerts Blocked' : 'الإشعارات محظورة';
     } else {
-      if (lbl) lbl.textContent = 'تفعيل الإشعارات';
+      btn.title = currentLang === 'en' ? 'Enable Alerts' : 'تفعيل الإشعارات';
     }
   }
 

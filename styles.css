@@ -1539,3 +1539,129 @@ body.dark .route-pill-both {
   .swipe-stage { height: 220px; }
   .swipe-stage img { max-height: 200px; }
 }
+
+
+/* ==================== LARGE ICON BUTTONS & HORIZONTAL PHARMACY SWIPE CAROUSEL ==================== */
+.icon-btn-lg {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.icon-btn-lg svg {
+  width: 21px;
+  height: 21px;
+}
+
+.branches-carousel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 4px 4px;
+  flex-wrap: wrap;
+}
+.branches-carousel-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.carousel-arrow-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 900;
+  font-size: 1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.carousel-arrow-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.branches-grid {
+  display: flex !important;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 10px;
+  margin-bottom: 16px;
+}
+.branches-grid .branch-status-card {
+  flex: 0 0 280px;
+  scroll-snap-align: start;
+}
+@media (max-width: 768px) {
+  .branches-grid .branch-status-card {
+    flex: 0 0 min(82vw, 290px);
+  }
+}
+
+
+/* ==================== INLINE SWIPEABLE DECK (DEFAULT IN COURIER) ==================== */
+.inline-swipe-deck {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 16px;
+  padding: 12px;
+}
+.inline-deck-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.inline-deck-stage {
+  position: relative;
+  height: 210px;
+  background: #fff;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.inline-deck-stage img {
+  max-width: 82%;
+  max-height: 190px;
+  object-fit: contain;
+  cursor: zoom-in;
+  user-select: none;
+}
+.inline-deck-info {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inline-deck-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+@media (max-width: 768px) {
+  .inline-deck-stage { height: 185px; }
+  .inline-deck-stage img { max-height: 168px; }
+}
