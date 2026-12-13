@@ -57,11 +57,72 @@
         <span id="topbar-session-badge" class="pill-btn hidden"></span>
         <button type="button" class="pill-btn hidden" id="topbar-logout-btn">
           <i data-lucide="log-out"></i>
-          <span>تسجيل خروج</span>
+          <span data-i18n="logout">تسجيل خروج</span>
         </button>
+        <button type="button" class="pill-btn mono" id="lang-toggle-btn" title="Switch Language / تغيير اللغة">EN</button>
         <button type="button" class="icon-btn" id="theme-toggle-btn" title="تبديل المظهر">
           <i data-lucide="moon"></i>
         </button>
+      </div>
+    </div>
+
+    <!-- Persistent Sub-Header Bar (Tabs + Fixed Branch/Courier Info) -->
+    <div id="topbar-subbar" class="topbar-subbar hidden">
+      <div class="topbar-subbar-inner">
+        <!-- Pharmacy Persistent Header -->
+        <div id="header-pharmacy-bar" class="header-role-bar hidden">
+          <div class="header-info-group">
+            <div class="header-title-row">
+              <strong id="ph-selected-title"></strong>
+              <span id="ph-courier-badge" class="courier-assigned-pill"></span>
+            </div>
+            <span id="ph-selected-addr" class="muted header-addr-text"></span>
+          </div>
+          <div class="header-controls-group">
+            <div class="tabs header-tabs">
+              <button type="button" class="tab-btn active" data-ph-tab="history" data-i18n="tab_history">السجل (30 يوم)</button>
+              <button type="button" class="tab-btn" data-ph-tab="request" data-i18n="tab_new_req">طلب جديد</button>
+              <button type="button" class="tab-btn" data-ph-tab="incoming"><span data-i18n="tab_incoming">طلبات مطلوبة مني</span> <span id="ph-incoming-badge" class="badge badge-pending hidden">0</span></button>
+              <button type="button" class="tab-btn" data-ph-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn-outline" id="enable-alerts-btn" title="تفعيل إشعارات الطلبات الجديدة والكاميرا">
+                <i data-lucide="bell-ring"></i>
+                <span id="enable-alerts-label">تفعيل الإشعارات</span>
+              </button>
+              <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map">
+                <i data-lucide="map-pin"></i>
+                <span data-i18n="location">اللوكيشن</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Courier Persistent Header -->
+        <div id="header-courier-bar" class="header-role-bar hidden">
+          <div class="header-info-group">
+            <div class="header-title-row">
+              <strong id="courier-welcome">مرحباً</strong>
+            </div>
+            <span class="muted header-addr-text" data-i18n="courier_sub">إدارة الصيدليات المخصصة، الاحتياجات اليومية، الأكياس والتقارير</span>
+          </div>
+          <div class="header-controls-group">
+            <div class="tabs header-tabs">
+              <button type="button" class="tab-btn active" data-cr-tab="main" data-i18n="tab_cr_main">المتابعة والأكياس</button>
+              <button type="button" class="tab-btn" data-cr-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
+            </div>
+            <div class="head-actions">
+              <button type="button" class="btn-outline" id="manage-branches-btn">
+                <i data-lucide="settings-2"></i>
+                <span data-i18n="manage_branches">تعديل صيدلياتي</span>
+              </button>
+              <button type="button" class="btn-outline danger-text" id="courier-logout-btn">
+                <i data-lucide="log-out"></i>
+                <span data-i18n="exit">خروج</span>
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -144,41 +205,9 @@
 
     <!-- ==================== PHARMACY PORTAL ==================== -->
     <section id="view-pharmacy" class="view">
-      <div class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>بوابة الصيدلية — طلب تنقلات</h2>
-            <p class="muted">ابحث عن الأصناف وأضفها للطلب، أو راجع الطلبات المطلوبة من صيدليتك</p>
-          </div>
-          <div class="tabs">
-            <button type="button" class="tab-btn active" data-ph-tab="request">طلب جديد</button>
-            <button type="button" class="tab-btn" data-ph-tab="incoming">طلبات مطلوبة مني <span id="ph-incoming-badge" class="badge badge-pending hidden">0</span></button>
-            <button type="button" class="tab-btn" data-ph-tab="order-lookup">فحص برقم الأوردر</button>
-            <button type="button" class="tab-btn" data-ph-tab="history">السجل (30 يوم)</button>
-          </div>
-        </div>
-
-        <div id="ph-selected-banner" class="selected-branch-banner hidden">
-          <div>
-            <strong id="ph-selected-title"></strong>
-            <span id="ph-selected-addr" class="muted"></span>
-            <div id="ph-courier-badge" class="courier-assigned-pill"></div>
-          </div>
-          <div class="head-actions">
-            <button type="button" class="btn-outline" id="enable-alerts-btn" title="تفعيل إشعارات الطلبات الجديدة والكاميرا">
-              <i data-lucide="bell-ring"></i>
-              <span>تفعيل الإشعارات</span>
-            </button>
-            <a id="ph-selected-map" href="#" target="_blank" rel="noopener" class="btn-map">
-              <i data-lucide="map-pin"></i>
-              <span>اللوكيشن</span>
-            </a>
-          </div>
-        </div>
-      </div>
 
       <!-- Tab: New Request -->
-      <div id="ph-tab-request" class="ph-tab-pane active">
+      <div id="ph-tab-request" class="ph-tab-pane">
         <!-- Draft Order Panel (before sending to courier) -->
         <div id="ph-draft-panel" class="panel draft-panel hidden">
           <div class="panel-head">
@@ -254,19 +283,30 @@
         </div>
       </div>
 
-      <!-- Tab: Order ID Lookup (Pharmacy) -->
+      <!-- Tab: Order ID / Item / Branch Lookup (Pharmacy) -->
       <div id="ph-tab-order-lookup" class="ph-tab-pane">
         <div class="panel">
           <div class="panel-head">
             <div>
-              <h3>فحص طلب DRS برقم الأوردر</h3>
-              <p class="muted">أدخل رقم الأوردر (أو الصق رابط DRS) لعرض الصيدلية المصدر والوجهة وجميع الأكواد والأصناف</p>
+              <h3>فحص شامل — أوردر DRS / كود صنف / رقم صيدلية</h3>
+              <p class="muted">ابحث برقم أوردر DRS أو كود الصنف السداسي أو رقم الصيدلية مع تحديد الفترة (حتى 30 يوماً)</p>
             </div>
           </div>
-          <div class="med-search-bar">
+          <div class="lookup-controls-bar">
+            <div class="tabs lookup-mode-tabs" id="ph-lookup-modes">
+              <button type="button" class="tab-btn active" data-lookup-mode="drs">رقم أوردر DRS</button>
+              <button type="button" class="tab-btn" data-lookup-mode="item">كود الصنف (6 أرقام)</button>
+              <button type="button" class="tab-btn" data-lookup-mode="branch">تحويلات صيدلية #</button>
+            </div>
+            <div class="lookup-date-range">
+              <label><span>من:</span><input type="date" id="ph-lookup-from" /></label>
+              <label><span>إلى:</span><input type="date" id="ph-lookup-to" /></label>
+            </div>
+          </div>
+          <div class="med-search-bar" style="margin-top:10px;">
             <div class="search-input-wrap">
               <i data-lucide="file-search"></i>
-              <input id="ph-order-lookup-input" type="text" dir="ltr" placeholder="مثال: 10345649 أو https://dawaa.link/drs/?10345649?1" />
+              <input id="ph-order-lookup-input" type="text" dir="ltr" placeholder="مثال: 10345649" />
             </div>
             <button type="button" class="btn-dark" id="ph-order-paste-btn">
               <i data-lucide="clipboard-paste"></i>
@@ -274,25 +314,29 @@
             </button>
             <button type="button" class="btn-primary" id="ph-order-lookup-btn">
               <i data-lucide="search"></i>
-              <span>فحص الأوردر</span>
+              <span>فحص</span>
             </button>
           </div>
           <div id="ph-order-lookup-result" style="margin-top:16px;">
-            <div class="empty-state">أدخل رقم الأوردر واضغط «فحص الأوردر» لعرض التفاصيل والأصناف.</div>
+            <div class="empty-state">اختر نوع البحث وأدخل الرقم واضغط «فحص» لعرض التفاصيل.</div>
           </div>
         </div>
       </div>
 
       <!-- Tab: 30-Day History -->
-      <div id="ph-tab-history" class="ph-tab-pane">
+      <div id="ph-tab-history" class="ph-tab-pane active">
         <div class="panel">
           <div class="panel-head">
-            <h3>سجل طلبات آخر 30 يوماً</h3>
+            <div>
+              <h3>سجل طلبات آخر 30 يوماً</h3>
+              <p class="muted">أحدث 10 طلبات للصيدلية بالألوان + تفاصيل كل صنف</p>
+            </div>
             <button type="button" class="btn-outline" id="refresh-ph-history">
               <i data-lucide="refresh-cw"></i>
               <span>تحديث</span>
             </button>
           </div>
+          <div id="ph-history-quick-orders" class="quick-orders-wrap hidden"></div>
           <div id="ph-history-list" class="history-list"></div>
         </div>
       </div>
@@ -324,29 +368,9 @@
 
       <!-- Courier Dashboard -->
       <div id="courier-dashboard" class="hidden">
-        <div class="panel">
-          <div class="panel-head">
-            <div>
-              <h2 id="courier-welcome">مرحباً</h2>
-              <p class="muted">إدارة الصيدليات المخصصة، الاحتياجات اليومية، الأكياس والتقارير</p>
-            </div>
-            <div class="head-actions">
-              <div class="tabs">
-                <button type="button" class="tab-btn active" data-cr-tab="main">المتابعة والأكياس</button>
-                <button type="button" class="tab-btn" data-cr-tab="order-lookup">فحص برقم الأوردر</button>
-              </div>
-              <button type="button" class="btn-outline" id="manage-branches-btn">
-                <i data-lucide="settings-2"></i>
-                <span>تعديل صيدلياتي</span>
-              </button>
-              <button type="button" class="btn-outline danger-text" id="courier-logout-btn">
-                <i data-lucide="log-out"></i>
-                <span>خروج</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="courier-filter-row">
+        <div id="cr-tab-main" class="cr-tab-pane active">
+        <div class="panel compact-filter-panel">
+          <div class="courier-filter-row" style="margin-top:0;">
             <label>
               <span>تصفية الصيدلية:</span>
               <select id="courier-branch-filter">
@@ -359,14 +383,12 @@
             </div>
           </div>
         </div>
-
-        <div id="cr-tab-main" class="cr-tab-pane active">
         <!-- Pharmacies Summary Cards (Needs Today vs Not) -->
         <div id="courier-branches-grid" class="branches-grid"></div>
 
         <!-- Action Bar for Selected Items -->
         <div id="courier-selection-bar" class="selection-bar hidden">
-          <span id="selection-count-label">تم تحديد 0 صنف</span>
+          <button type="button" id="selection-count-label" class="selection-jump-btn" title="اضغط للانتقال للصنف المحدد">تم تحديد 0 صنف</button>
           <button type="button" class="btn-primary" id="open-otp-modal-btn">
             <i data-lucide="key-round"></i>
             <span>تعيين OTP / تسجيل كيس</span>
@@ -404,19 +426,30 @@
         </div>
         </div>
 
-        <!-- Tab: Order ID Lookup (Courier) -->
+        <!-- Tab: Order ID / Item / Branch Lookup (Courier) -->
         <div id="cr-tab-order-lookup" class="cr-tab-pane hidden">
           <div class="panel">
             <div class="panel-head">
               <div>
-                <h3>فحص طلب DRS برقم الأوردر</h3>
-                <p class="muted">أدخل رقم الأوردر (أو الصق رابط DRS) لعرض الصيدلية المصدر والوجهة وجميع الأكواد والأصناف</p>
+                <h3>فحص شامل — أوردر DRS / كود صنف / رقم صيدلية</h3>
+                <p class="muted">ابحث برقم أوردر DRS أو كود الصنف السداسي أو رقم الصيدلية مع تحديد الفترة (حتى 30 يوماً)</p>
               </div>
             </div>
-            <div class="med-search-bar">
+            <div class="lookup-controls-bar">
+              <div class="tabs lookup-mode-tabs" id="cr-lookup-modes">
+                <button type="button" class="tab-btn active" data-lookup-mode="drs">رقم أوردر DRS</button>
+                <button type="button" class="tab-btn" data-lookup-mode="item">كود الصنف (6 أرقام)</button>
+                <button type="button" class="tab-btn" data-lookup-mode="branch">تحويلات صيدلية #</button>
+              </div>
+              <div class="lookup-date-range">
+                <label><span>من:</span><input type="date" id="cr-lookup-from" /></label>
+                <label><span>إلى:</span><input type="date" id="cr-lookup-to" /></label>
+              </div>
+            </div>
+            <div class="med-search-bar" style="margin-top:10px;">
               <div class="search-input-wrap">
                 <i data-lucide="file-search"></i>
-                <input id="cr-order-lookup-input" type="text" dir="ltr" placeholder="مثال: 10345649 أو https://dawaa.link/drs/?10345649?1" />
+                <input id="cr-order-lookup-input" type="text" dir="ltr" placeholder="مثال: 10345649" />
               </div>
               <button type="button" class="btn-dark" id="cr-order-paste-btn">
                 <i data-lucide="clipboard-paste"></i>
@@ -424,11 +457,11 @@
               </button>
               <button type="button" class="btn-primary" id="cr-order-lookup-btn">
                 <i data-lucide="search"></i>
-                <span>فحص الأوردر</span>
+                <span>فحص</span>
               </button>
             </div>
             <div id="cr-order-lookup-result" style="margin-top:16px;">
-              <div class="empty-state">أدخل رقم الأوردر واضغط «فحص الأوردر» لعرض التفاصيل والأصناف.</div>
+              <div class="empty-state">اختر نوع البحث وأدخل الرقم واضغط «فحص» لعرض التفاصيل.</div>
             </div>
           </div>
         </div>
@@ -497,7 +530,7 @@
 
       <label class="sms-paste-box">
         <span>لصق رسالة التحويل (DRS) أو رقم الأوردر فقط:</span>
-        <textarea id="drs-sms-input" rows="4" dir="ltr" placeholder="DRS TRANSER ORDER&#10;1251 OTP:2148&#10;P066 OTP:7780&#10;https://dawaa.link/drs/?10345649?1&#10;أو اكتب رقم الأوردر فقط: 10345649"></textarea>
+        <textarea id="drs-sms-input" rows="4" dir="ltr" placeholder="DRS TRANSFER ORDER&#10;1251 OTP:2148&#10;P066 OTP:7780&#10;Order #10345649"></textarea>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn-dark" id="paste-clipboard-btn" style="flex:1;">
             <i data-lucide="clipboard-paste"></i>
@@ -531,7 +564,7 @@
       <label style="display:block;margin-top:10px;">
         <span>رقم الأوردر أو رابط الطلب (للبحث وجلب البيانات):</span>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-          <input id="case-order-url" type="text" dir="ltr" style="flex:1;min-width:200px;" placeholder="10345649 أو https://dawaa.link/drs/?10345649?1" />
+          <input id="case-order-url" type="text" dir="ltr" style="flex:1;min-width:200px;" placeholder="مثال: 10345649" />
           <button type="button" class="btn-dark" id="fetch-drs-pdf-btn">
             <i data-lucide="search"></i>
             <span>بحث وسحب البيانات</span>
@@ -542,6 +575,17 @@
       <div id="otp-selected-items-qty" class="otp-items-qty"></div>
 
       <button type="button" class="btn-primary full-w" id="save-case-btn">حفظ الكيس والـ OTP</button>
+    </div>
+  </div>
+
+  <!-- Pharmacy Details Modal (for Courier) -->
+  <div id="pharmacy-detail-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="ph-detail-title">تفاصيل الصيدلية</strong>
+        <button type="button" class="icon-btn" id="close-ph-detail-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div id="ph-detail-body" class="ph-detail-body"></div>
     </div>
   </div>
 
@@ -565,6 +609,12 @@
       </div>
     </div>
   </div>
+
+  <button type="button" id="floating-otp-btn" class="floating-otp-btn hidden" title="تسجيل كيس / OTP للأصناف المحددة">
+    <i data-lucide="key-round"></i>
+    <span class="mono">OTP</span>
+    <span id="floating-otp-count" class="floating-otp-count mono">0</span>
+  </button>
 
   <div id="toast" class="toast hidden"></div>
 

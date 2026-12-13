@@ -469,3 +469,849 @@ input, select, textarea {
 }
 body.dark .route-box { background: rgba(255, 255, 255, 0.06); }
 .prep-otp-group { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+
+/* ==================== STICKY HEADER SUB-BAR & TABS ==================== */
+.topbar-subbar {
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}
+.topbar-subbar-inner {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 18px;
+}
+.header-role-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.header-info-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+}
+.header-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.header-title-row strong {
+  font-size: 0.96rem;
+  font-weight: 800;
+}
+.header-addr-text {
+  font-size: 0.78rem;
+}
+.header-controls-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.header-tabs {
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.compact-filter-panel {
+  padding: 12px 16px;
+  margin-bottom: 14px;
+}
+
+/* ==================== ALERTS ACTIVE STATE ==================== */
+#enable-alerts-btn.alerts-active {
+  background: rgba(21, 128, 61, 0.14);
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+#enable-alerts-btn.alerts-denied {
+  background: rgba(220, 38, 38, 0.1);
+  border-color: #DC2626;
+  color: #DC2626;
+}
+
+/* ==================== NOT FOUND BADGE & BUTTON ==================== */
+.badge-not-found {
+  background: rgba(220, 38, 38, 0.15);
+  color: #DC2626;
+}
+body.dark .badge-not-found {
+  background: rgba(248, 113, 113, 0.18);
+  color: #F87171;
+}
+.btn-not-found-outline {
+  border: 1px solid rgba(217, 78, 40, 0.4);
+  background: rgba(217, 78, 40, 0.08);
+  color: var(--accent);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.btn-not-found-outline.is-active {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #fff;
+}
+
+/* ==================== PHARMACY HISTORY: QUICK 10 ORDERS & REDESIGNED CARDS ==================== */
+.quick-orders-wrap {
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.quick-orders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.quick-orders-head strong { font-size: 0.88rem; }
+.quick-orders-legend { display: flex; gap: 10px; font-size: 0.75rem; flex-wrap: wrap; }
+.quick-orders-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.legend-dot { width: 9px; height: 9px; border-radius: 999px; display: inline-block; }
+.legend-dot.green { background: var(--emerald); }
+.legend-dot.amber { background: var(--amber); }
+.legend-dot.red { background: #DC2626; }
+
+.quick-orders-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+}
+.quick-order-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  cursor: pointer;
+  text-align: start;
+  font-family: inherit;
+  color: var(--ink);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.quick-order-box:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.quick-order-box.status-fulfilled {
+  border-color: var(--emerald);
+  background: rgba(21, 128, 61, 0.1);
+}
+.quick-order-box.status-pending {
+  border-color: var(--amber);
+  background: rgba(180, 83, 9, 0.1);
+}
+.quick-order-box.status-not-found {
+  border-color: #DC2626;
+  background: rgba(220, 38, 38, 0.1);
+}
+.quick-order-code { font-size: 0.84rem; font-weight: 800; }
+.quick-order-meta { font-size: 0.72rem; color: var(--muted); }
+.quick-order-status { font-size: 0.74rem; font-weight: 800; margin-top: 2px; }
+.quick-order-box.status-fulfilled .quick-order-status { color: var(--emerald); }
+.quick-order-box.status-pending .quick-order-status { color: var(--amber); }
+.quick-order-box.status-not-found .quick-order-status { color: #DC2626; }
+
+.history-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 5px solid var(--amber);
+  border-radius: 16px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.history-card.status-fulfilled { border-inline-start-color: var(--emerald); }
+.history-card.status-prepared { border-inline-start-color: #2563EB; }
+.history-card.status-partial { border-inline-start-color: var(--accent); }
+.history-card.status-not-found { border-inline-start-color: #DC2626; }
+.history-card.flash-highlight {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.history-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.history-card-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 220px;
+}
+.history-card-main img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 12px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  cursor: zoom-in;
+  flex-shrink: 0;
+}
+.history-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.history-meta-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+.history-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.history-meta-pill b { font-weight: 800; }
+
+/* ==================== COURIER PHARMACY CARDS & DETAILS MODAL ==================== */
+.branch-status-card.clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.branch-status-card.clickable:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+}
+.branch-stat-boxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0;
+}
+.branch-stat-box {
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.branch-stat-box.has-needs {
+  background: rgba(217, 78, 40, 0.1);
+  border-color: rgba(217, 78, 40, 0.35);
+}
+.branch-stat-box.has-cases {
+  background: rgba(21, 128, 61, 0.08);
+  border-color: rgba(21, 128, 61, 0.3);
+}
+.branch-stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 700; }
+.branch-stat-val { font-size: 0.92rem; font-weight: 900; }
+.ph-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ph-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+/* ==================== COURIER QUICK JUMP & WIDE PHARMACY ORDER BANNERS ==================== */
+.courier-quick-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  margin-bottom: 12px;
+  align-items: center;
+}
+.quick-jump-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+  margin-inline-end: 4px;
+}
+.quick-ph-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.quick-ph-jump-btn:hover {
+  background: var(--accent);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.quick-ph-jump-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(217, 78, 40, 0.14);
+  color: var(--accent);
+  font-size: 0.74rem;
+}
+.quick-ph-jump-btn:hover .quick-ph-jump-count {
+  background: rgba(255,255,255,0.22);
+  color: #fff;
+}
+
+.cr-pharmacy-order-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.cr-pharmacy-order-group.flash-highlight {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.cr-pharmacy-order-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(217, 78, 40, 0.12), rgba(217, 78, 40, 0.04));
+  border: 1.5px solid rgba(217, 78, 40, 0.3);
+}
+.cr-banner-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cr-banner-branch-num {
+  padding: 3px 10px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 900;
+}
+.cr-banner-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+}
+.cr-order-pill {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 800;
+}
+
+
+/* ==================== TODAY GREEN HIGHLIGHT & CASE SOURCE JUMP BOXES ==================== */
+.history-day-header.is-today {
+  background: rgba(21, 128, 61, 0.14);
+  border: 1.5px solid var(--emerald);
+  color: var(--emerald);
+}
+.history-day-header.is-today .muted {
+  color: var(--emerald);
+  font-weight: 800;
+}
+.case-source-jump-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.case-source-jump-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--emerald);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.12s ease;
+}
+.case-source-jump-box:hover {
+  background: var(--emerald);
+  color: #fff;
+  transform: translateY(-1px);
+}
+.case-source-jump-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(21, 128, 61, 0.15);
+  color: var(--emerald);
+  font-size: 0.74rem;
+}
+.case-source-jump-box:hover .case-source-jump-count {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+}
+.case-source-group.flash-highlight {
+  box-shadow: 0 0 0 3px var(--emerald);
+  border-radius: 12px;
+}
+
+
+/* ==================== FLOATING SIDE OTP BUTTON & CARD OTP PILL ==================== */
+.floating-otp-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 88px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  background: linear-gradient(135deg, #4F46E5, #2563EB);
+  color: #fff;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.38);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.floating-otp-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+  box-shadow: 0 16px 34px rgba(37, 99, 235, 0.48);
+}
+.floating-otp-count {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  font-size: 0.82rem;
+}
+
+.cr-quick-otp-btn {
+  border: 1.5px solid #4F46E5;
+  background: rgba(79, 70, 229, 0.12);
+  color: #4F46E5;
+  border-radius: 10px;
+  padding: 6px 11px;
+  font-family: 'JetBrains Mono', inherit;
+  font-weight: 800;
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease;
+}
+.cr-quick-otp-btn:hover {
+  background: #4F46E5;
+  color: #fff;
+  transform: translateY(-1px);
+}
+body.dark .cr-quick-otp-btn {
+  border-color: #818CF8;
+  background: rgba(129, 140, 248, 0.16);
+  color: #A5B4FC;
+}
+body.dark .cr-quick-otp-btn:hover {
+  background: #4F46E5;
+  color: #fff;
+}
+
+
+/* ==================== DISTINCT QTY BOXES, PROGRESS BAR & VISUAL ITEM STRIP ==================== */
+.qty-box-req {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 800;
+  background: rgba(37, 99, 235, 0.11); color: #2563EB; border: 1px solid rgba(37, 99, 235, 0.28);
+}
+body.dark .qty-box-req { color: #60A5FA; background: rgba(96, 165, 250, 0.14); border-color: rgba(96, 165, 250, 0.3); }
+
+.qty-box-done {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 800;
+  background: rgba(21, 128, 61, 0.13); color: var(--emerald); border: 1px solid rgba(21, 128, 61, 0.35);
+}
+
+.qty-box-rem {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 800;
+  background: rgba(180, 83, 9, 0.13); color: var(--amber); border: 1px solid rgba(180, 83, 9, 0.35);
+}
+
+.qty-box-missing {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 9px; font-size: 0.78rem; font-weight: 800;
+  background: rgba(220, 38, 38, 0.13); color: #DC2626; border: 1px solid rgba(220, 38, 38, 0.35);
+}
+body.dark .qty-box-missing { color: #F87171; }
+
+.item-progress-wrap {
+  display: flex; align-items: center; gap: 10px; margin-top: 6px; width: 100%;
+}
+.item-progress-track {
+  flex: 1; height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; min-width: 80px;
+}
+.item-progress-fill {
+  height: 100%; border-radius: 999px; transition: width 0.3s ease;
+}
+.item-progress-fill.prog-full { background: var(--emerald); }
+.item-progress-fill.prog-partial { background: var(--amber); }
+.item-progress-fill.prog-missing { background: #DC2626; }
+.item-progress-fill.prog-zero { background: rgba(180, 83, 9, 0.35); }
+.item-progress-pct { font-size: 0.75rem; font-weight: 800; min-width: 54px; text-align: end; }
+
+/* Visual Items Strip (Thumbnail + Progress Ring) */
+.visual-items-strip-wrap {
+  margin-bottom: 14px; padding: 12px; border-radius: 14px;
+  background: var(--bg); border: 1px solid var(--border);
+}
+.visual-items-strip-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 10px; flex-wrap: wrap; font-size: 0.85rem;
+}
+.visual-items-strip {
+  display: flex; flex-wrap: wrap; gap: 8px;
+}
+.visual-item-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 8px; border-radius: 12px; width: 82px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  cursor: pointer; font-family: inherit; color: var(--ink);
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+.visual-item-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.visual-item-tile.tile-full { border-color: var(--emerald); background: rgba(21, 128, 61, 0.06); }
+.visual-item-tile.tile-missing { border-color: #DC2626; background: rgba(220, 38, 38, 0.07); }
+.visual-item-tile.tile-pending { border-color: var(--amber); background: rgba(180, 83, 9, 0.06); }
+.visual-item-tile img {
+  width: 44px; height: 44px; object-fit: contain; background: #fff;
+  border-radius: 9px; padding: 3px; border: 1px solid var(--border);
+}
+.tile-ring-box {
+  position: relative; width: 38px; height: 38px; display: grid; place-items: center;
+}
+.tile-ring-svg { width: 38px; height: 38px; transform: rotate(-90deg); }
+.tile-ring-bg { fill: none; stroke: var(--border); stroke-width: 4; }
+.tile-ring-fg { fill: none; stroke-width: 4; stroke-linecap: round; }
+.tile-ring-text {
+  position: absolute; font-size: 0.66rem; font-weight: 900; line-height: 1;
+}
+.tile-branch-tag {
+  font-size: 0.66rem; font-weight: 800; color: var(--muted);
+}
+.item-row.flash-highlight {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+
+
+/* ==================== SEPARATE CASE OTP BOXES & ICON-ONLY MAP BTN ==================== */
+.case-otp-boxes-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 6px 0;
+}
+.otp-box-src {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: rgba(37, 99, 235, 0.12);
+  border: 1.5px solid rgba(37, 99, 235, 0.35);
+  color: #1D4ED8;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+body.dark .otp-box-src {
+  color: #93C5FD;
+  background: rgba(59, 130, 246, 0.16);
+}
+.otp-box-dest {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  background: rgba(21, 128, 61, 0.12);
+  border: 1.5px solid rgba(21, 128, 61, 0.38);
+  color: var(--emerald);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+.btn-map-icon-only {
+  padding: 7px 12px !important;
+  min-width: 46px;
+}
+.btn-map-icon-only svg {
+  width: 22px !important;
+  height: 22px !important;
+}
+
+
+/* ==================== DISTINCT ACTIVE TAB, CLICKABLE SELECTION & PHARMACY DELIVERY REPORT ==================== */
+.tab-btn.active {
+  background: var(--accent) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(217, 78, 40, 0.28);
+}
+.tab-btn.active .badge {
+  background: rgba(255, 255, 255, 0.25) !important;
+  color: #fff !important;
+}
+
+.selection-jump-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: inherit;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.selection-jump-btn:hover {
+  background: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.ph-premium-report-card {
+  margin-bottom: 16px;
+  padding: 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(21, 128, 61, 0.1), rgba(37, 99, 235, 0.06));
+  border: 1.5px solid rgba(21, 128, 61, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ph-premium-report-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.ph-premium-stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ph-premium-stat-pill {
+  padding: 6px 12px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+.ph-report-cases-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+.ph-report-case-mini {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-inline-start: 4px solid var(--emerald);
+  border-radius: 13px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.history-delivery-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(21, 128, 61, 0.08);
+  border: 1px solid rgba(21, 128, 61, 0.25);
+  font-size: 0.78rem;
+}
+
+
+/* ==================== ACTIVE TAB SPECIFICITY, PREPARED BUTTON & ROUTE TYPE PILLS ==================== */
+.tabs .tab-btn.active,
+.header-tabs .tab-btn.active,
+.tab-btn.active {
+  background: var(--accent) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(217, 78, 40, 0.28);
+}
+.tabs .tab-btn.active .badge,
+.header-tabs .tab-btn.active .badge {
+  background: rgba(255, 255, 255, 0.28) !important;
+  color: #fff !important;
+}
+
+.btn-prepared-active {
+  background: var(--emerald) !important;
+  border-color: var(--emerald) !important;
+  color: #fff !important;
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.25);
+}
+
+.route-pill-pharmacy {
+  background: rgba(124, 58, 237, 0.13) !important;
+  border-color: rgba(124, 58, 237, 0.4) !important;
+  color: #6D28D9 !important;
+  font-weight: 800 !important;
+}
+body.dark .route-pill-pharmacy {
+  background: rgba(139, 92, 246, 0.2) !important;
+  color: #C4B5FD !important;
+}
+
+.route-pill-courier {
+  background: rgba(2, 132, 199, 0.12) !important;
+  border-color: rgba(2, 132, 199, 0.38) !important;
+  color: #0369A1 !important;
+  font-weight: 800 !important;
+}
+body.dark .route-pill-courier {
+  background: rgba(56, 189, 248, 0.16) !important;
+  color: #7DD3FC !important;
+}
+
+.route-pill-both {
+  background: rgba(13, 148, 136, 0.13) !important;
+  border-color: rgba(13, 148, 136, 0.4) !important;
+  color: #0F766E !important;
+  font-weight: 800 !important;
+}
+body.dark .route-pill-both {
+  background: rgba(45, 212, 191, 0.16) !important;
+  color: #5EEAD4 !important;
+}
+
+.quick-order-type-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
+
+/* ==================== TACTILE BUTTON FEEDBACK, SPIN & COPYABLE OTP ==================== */
+.pill-btn:active, .btn-outline:active, .btn-primary:active, .btn-dark:active,
+.btn-map:active, .btn-whatsapp:active, .tab-btn:active, .icon-btn:active {
+  transform: scale(0.95);
+}
+
+@keyframes mono-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.btn-spin-active svg {
+  animation: mono-spin 0.65s linear infinite;
+}
+.btn-spin-active {
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+[data-copy-otp] {
+  cursor: pointer;
+  user-select: all;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+[data-copy-otp]:hover {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+[data-copy-otp]:active {
+  transform: scale(0.96);
+}
+
+
+/* ==================== EXPANDED LOOKUP CONTROLS (MODE + DATE RANGE) ==================== */
+.lookup-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.lookup-date-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lookup-date-range label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--bg);
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.lookup-date-range input[type="date"] {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--ink);
+  width: auto;
+}

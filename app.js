@@ -96,6 +96,274 @@ if (document.readyState === 'loading') {
 
   const $ = (id) => document.getElementById(id);
 
+  // ==================== BILINGUAL I18N (AR / EN) ====================
+  const LS_LANG = 'mono_tr_lang';
+  let currentLang = localStorage.getItem(LS_LANG) === 'en' ? 'en' : 'ar';
+
+  const I18N = {
+    ar: {
+      logout: 'تسجيل خروج',
+      exit: 'خروج',
+      location: 'اللوكيشن',
+      open_location: 'فتح اللوكيشن',
+      tab_new_req: 'طلب جديد',
+      tab_incoming: 'طلبات مطلوبة مني',
+      tab_order_lookup: 'فحص برقم الأوردر',
+      tab_history: 'السجل (30 يوم)',
+      tab_cr_main: 'المتابعة والأكياس',
+      courier_sub: 'إدارة الصيدليات المخصصة، الاحتياجات اليومية، الأكياس والتقارير',
+      manage_branches: 'تعديل صيدلياتي',
+      alerts_enable: 'تفعيل الإشعارات',
+      alerts_enabled: 'الإشعارات مفعّلة ✓',
+      alerts_denied: 'الإشعارات محظورة',
+      today: 'اليوم',
+      yesterday: 'أمس',
+      item_unit: 'صنف',
+      case_unit: 'كيس',
+      delete: 'حذف',
+      delete_day: 'حذف اليوم',
+      delete_group: 'حذف المجموعة',
+      order_num: 'رقم الطلب',
+      code_lbl: 'الكود',
+      requested_lbl: 'المطلوب',
+      fulfilled_lbl: 'تم',
+      remaining_lbl: 'متبقي',
+      bring_lbl: 'إحضار:',
+      needed_box: 'المطلوب',
+      cases_box: 'الأكياس',
+      not_found_short: 'ناقص / لم يجده',
+      reopen_item: 'إعادة فتح الصنف',
+      status_fulfilled: 'تم التسليم ✓',
+      status_fulfilled_cr: 'مكتمل ✓',
+      status_pending: 'قيد الانتظار',
+      status_needed: 'مطلوب',
+      status_not_found: 'لم يجد / ناقص ✕',
+      status_closed: 'مغلق',
+      quick_orders_title: 'أحدث {n} طلبات للصيدلية (اختصار سريع)',
+      legend_fulfilled: 'مكتمل',
+      legend_pending: 'قيد التنفيذ',
+      legend_not_found: 'لم يجد / ناقص',
+      quick_jump_ph: 'انتقال سريع للصيدلية:',
+      quick_jump_src: 'الأكياس حسب الصيدلية المصدر:',
+      ph_req_banner: 'طلب من صيدلية #{b} ({name})',
+      from_ph: 'من صيدلية #{b}',
+      to_ph: 'إلى صيدلية #{b}',
+      direct_order: 'طلب مباشر',
+      no_needs: 'لا توجد نواقص',
+      show_items: 'عرض الأصناف',
+      show_ph_orders: 'عرض طلبات الصيدلية',
+      city_lbl: 'المدينة',
+      branch_num_lbl: 'رقم الفرع',
+      addr_lbl: 'العنوان',
+      not_recorded: 'غير مسجل',
+      order_link: 'رابط الطلب',
+      bag_num: 'كيس #{n}',
+      ph_badge: 'صيدلية #{b}',
+      cr_badge: 'مندوب: {c}',
+      welcome_cr: 'أهلاً، مندوب #{c}',
+      refresh: 'تحديث',
+      report_wa: 'تقرير وواتساب',
+      save_case: 'حفظ الكيس والـ OTP',
+      register_case_btn: 'تسجيل كيس / سحب برقم الأوردر',
+      copy_report: 'نسخ التقرير',
+      send_wa: 'إرسال واتساب للصيدلية',
+      search: 'بحث',
+      scan_barcode: 'سكان باركود',
+      clear_all: 'مسح الكل',
+      send_ph: 'إرسال للصيدليات المحددة',
+      send_cr: 'إرسال للمندوب',
+      mark_prepared: 'تم التجهيز',
+      mark_prepared_otp: 'تم التجهيز ✓ (حفظ OTP)',
+      no_incoming: 'لا توجد أصناف مطلوبة من صيدليتك حالياً.',
+      no_history: 'لا توجد طلبات مسجلة لهذه الصيدلية خلال آخر 30 يوماً.',
+      no_cases: 'لا توجد أكياس مسجلة بعد.',
+      no_cr_items: 'لا توجد طلبات لهذه الصيدليات حالياً.',
+      all_branches: 'الكل ({n} صيدلية)'
+    },
+    en: {
+      logout: 'Logout',
+      exit: 'Exit',
+      location: 'Location',
+      open_location: 'Open Location',
+      tab_new_req: 'New Request',
+      tab_incoming: 'Incoming Requests',
+      tab_order_lookup: 'Order Lookup',
+      tab_history: 'History (30d)',
+      tab_cr_main: 'Tracking & Cases',
+      courier_sub: 'Manage assigned pharmacies, daily needs, cases & reports',
+      manage_branches: 'My Pharmacies',
+      alerts_enable: 'Enable Alerts',
+      alerts_enabled: 'Alerts Enabled ✓',
+      alerts_denied: 'Alerts Blocked',
+      today: 'Today',
+      yesterday: 'Yesterday',
+      item_unit: 'item',
+      case_unit: 'case',
+      delete: 'Delete',
+      delete_day: 'Delete Day',
+      delete_group: 'Delete Group',
+      order_num: 'Order #',
+      code_lbl: 'Code',
+      requested_lbl: 'Requested',
+      fulfilled_lbl: 'Fulfilled',
+      remaining_lbl: 'Remaining',
+      bring_lbl: 'Bring:',
+      needed_box: 'Needed',
+      cases_box: 'Cases',
+      not_found_short: 'Not Found / Missing',
+      reopen_item: 'Reopen Item',
+      status_fulfilled: 'Delivered ✓',
+      status_fulfilled_cr: 'Completed ✓',
+      status_pending: 'Pending',
+      status_needed: 'Needed',
+      status_not_found: 'Not Found ✕',
+      status_closed: 'Closed',
+      quick_orders_title: 'Latest {n} Orders (Quick Jump)',
+      legend_fulfilled: 'Completed',
+      legend_pending: 'In Progress',
+      legend_not_found: 'Not Found',
+      quick_jump_ph: 'Quick Jump to Pharmacy:',
+      quick_jump_src: 'Cases by Source Pharmacy:',
+      ph_req_banner: 'Requested by Pharmacy #{b} ({name})',
+      from_ph: 'From Pharmacy #{b}',
+      to_ph: 'To Pharmacy #{b}',
+      direct_order: 'Direct Order',
+      no_needs: 'No shortages',
+      show_items: 'View Items',
+      show_ph_orders: 'View Pharmacy Orders',
+      city_lbl: 'City',
+      branch_num_lbl: 'Branch #',
+      addr_lbl: 'Address',
+      not_recorded: 'Not recorded',
+      order_link: 'Order Link',
+      bag_num: 'Case #{n}',
+      ph_badge: 'Pharmacy #{b}',
+      cr_badge: 'Courier: {c}',
+      welcome_cr: 'Welcome, Courier #{c}',
+      refresh: 'Refresh',
+      report_wa: 'Report & WhatsApp',
+      save_case: 'Save Case & OTP',
+      register_case_btn: 'Register Case / Pull by Order #',
+      copy_report: 'Copy Report',
+      send_wa: 'Send via WhatsApp',
+      search: 'Search',
+      scan_barcode: 'Scan Barcode',
+      clear_all: 'Clear All',
+      send_ph: 'Send to Selected Pharmacies',
+      send_cr: 'Send to Courier',
+      mark_prepared: 'Prepared',
+      mark_prepared_otp: 'Prepared ✓ (Save OTP)',
+      no_incoming: 'No items requested from your pharmacy right now.',
+      no_history: 'No requests recorded for this pharmacy in the last 30 days.',
+      no_cases: 'No cases recorded yet.',
+      no_cr_items: 'No requests for these pharmacies right now.',
+      all_branches: 'All ({n} pharmacies)'
+    }
+  };
+
+  function t(key, vars = {}) {
+    let str = (I18N[currentLang] && I18N[currentLang][key]) || I18N.ar[key] || key;
+    Object.entries(vars).forEach(([k, v]) => {
+      str = str.replaceAll(`{${k}}`, v);
+    });
+    return str;
+  }
+
+  function fmtLocale() {
+    return currentLang === 'en' ? 'en-US' : 'ar-EG';
+  }
+
+  function applyLanguage() {
+    const isEn = currentLang === 'en';
+    document.documentElement.lang = isEn ? 'en' : 'ar';
+    document.documentElement.dir = isEn ? 'ltr' : 'rtl';
+    if ($('lang-toggle-btn')) $('lang-toggle-btn').textContent = isEn ? 'عربي' : 'EN';
+
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      el.textContent = t(el.dataset.i18n);
+    });
+
+    // Translate key static UI elements across Landing, Pharmacy, Courier & Modals
+    const textMap = isEn ? {
+      'submit-pharmacy-login': 'Pharmacy Login',
+      'submit-courier-login': 'Courier Login',
+      'ph-clear-draft-btn': 'Clear All',
+      'ph-send-pharmacies-btn': 'Send to Pharmacies',
+      'ph-send-courier-btn': 'Send to Courier',
+      'med-search-btn': 'Search',
+      'open-barcode-btn': 'Scan Barcode',
+      'refresh-ph-incoming': 'Refresh',
+      'refresh-ph-history': 'Refresh',
+      'open-report-modal-btn': 'Report & WhatsApp',
+      'refresh-courier-btn': 'Refresh',
+      'open-direct-otp-modal-btn': 'Register Case / Pull Order #',
+      'save-case-btn': 'Save Case & OTP',
+      'copy-report-btn': 'Copy Report',
+      'whatsapp-report-link': 'Send WhatsApp to Pharmacy'
+    } : {
+      'submit-pharmacy-login': 'دخول الصيدلية',
+      'submit-courier-login': 'دخول المندوب',
+      'ph-clear-draft-btn': 'مسح الكل',
+      'ph-send-pharmacies-btn': 'إرسال للصيدليات المحددة',
+      'ph-send-courier-btn': 'إرسال للمندوب',
+      'med-search-btn': 'بحث',
+      'open-barcode-btn': 'سكان باركود',
+      'refresh-ph-incoming': 'تحديث',
+      'refresh-ph-history': 'تحديث',
+      'open-report-modal-btn': 'تقرير وواتساب',
+      'refresh-courier-btn': 'تحديث',
+      'open-direct-otp-modal-btn': 'تسجيل كيس / سحب برقم الأوردر',
+      'save-case-btn': 'حفظ الكيس والـ OTP',
+      'copy-report-btn': 'نسخ التقرير',
+      'whatsapp-report-link': 'إرسال واتساب للصيدلية'
+    };
+    Object.entries(textMap).forEach(([id, txt]) => {
+      const el = $(id);
+      if (!el) return;
+      const sp = el.querySelector('span');
+      if (sp) sp.textContent = txt;
+      else el.textContent = txt;
+    });
+
+    // Placeholders
+    if ($('login-pharmacy-input')) $('login-pharmacy-input').placeholder = isEn ? 'Enter pharmacy # (e.g. 66) or search by name...' : 'اكتب رقم الصيدلية (مثال: 66) أو ابحث بالاسم...';
+    if ($('med-search-input')) $('med-search-input').placeholder = isEn ? 'Search by medicine name, code, or barcode...' : 'ابحث باسم الدواء أو الكود أو الباركود...';
+    if ($('ph-draft-source-branch')) $('ph-draft-source-branch').placeholder = isEn ? 'e.g. 741' : 'مثال: 741';
+
+    // Section headings
+    const heroH1 = document.querySelector('#view-landing h1');
+    if (heroH1) heroH1.innerHTML = isEn ? 'Smart Inter-Pharmacy Transfers Across <span class="accent-text">969</span> Branches' : 'نظام تنقلات الأدوية الذكي بين <span class="accent-text">969</span> صيدلية';
+    const crItemsH3 = document.querySelector('#cr-tab-main .panel:nth-of-type(2) h3');
+    if (crItemsH3) crItemsH3.textContent = isEn ? 'Requested Items' : 'الأصناف المطلوبة';
+    const crCasesH3 = document.querySelector('#cr-tab-main .panel:nth-of-type(3) h3');
+    if (crCasesH3) crCasesH3.textContent = isEn ? 'Recorded Cases & OTP Codes' : 'الأكياس ورموز الـ OTP المسجلة';
+    const histH3 = document.querySelector('#ph-tab-history h3');
+    if (histH3) histH3.textContent = isEn ? '30-Day Order History' : 'سجل طلبات آخر 30 يوماً';
+    const incH3 = document.querySelector('#ph-tab-incoming h3');
+    if (incH3) incH3.textContent = isEn ? 'Items Requested From Your Pharmacy' : 'طلبات مطلوبة من صيدليتك للتحضير';
+
+    syncAlertsButtonState();
+    if (activeBranch) {
+      updateTopbarSession(t('ph_badge', { b: activeBranch.b }));
+      resolveBranchCourier(activeBranch.b);
+      loadPharmacyIncoming();
+      loadPharmacyHistory();
+    }
+    if (courierProfile) {
+      updateTopbarSession(t('cr_badge', { c: courierProfile.courier_code }));
+      if ($('courier-welcome')) $('courier-welcome').textContent = t('welcome_cr', { c: `${courierProfile.courier_code}${courierProfile.name ? ` (${courierProfile.name})` : ''}` });
+      renderCourierDashboard();
+    }
+  }
+
+  if ($('lang-toggle-btn')) {
+    $('lang-toggle-btn').addEventListener('click', () => {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      localStorage.setItem(LS_LANG, currentLang);
+      applyLanguage();
+    });
+  }
+
   function showToast(msg) {
     const t = $('toast');
     t.textContent = msg;
@@ -159,6 +427,27 @@ if (document.readyState === 'loading') {
   function switchView(name) {
     document.querySelectorAll('.view').forEach((v) => v.classList.remove('active'));
     $(`view-${name}`)?.classList.add('active');
+    const subbar = $('topbar-subbar');
+    const phBar = $('header-pharmacy-bar');
+    const crBar = $('header-courier-bar');
+    if (subbar && phBar && crBar) {
+      if (name === 'pharmacy') {
+        subbar.classList.remove('hidden');
+        phBar.classList.remove('hidden');
+        crBar.classList.add('hidden');
+      } else if (name === 'courier') {
+        subbar.classList.remove('hidden');
+        crBar.classList.remove('hidden');
+        phBar.classList.add('hidden');
+      } else {
+        subbar.classList.add('hidden');
+        phBar.classList.add('hidden');
+        crBar.classList.add('hidden');
+      }
+    }
+    if (name !== 'courier' && $('floating-otp-btn')) {
+      $('floating-otp-btn').classList.add('hidden');
+    }
     if (name === 'courier') loadCourierSession();
     if (name === 'landing') {
       updateTopbarSession(null);
@@ -484,7 +773,8 @@ if (document.readyState === 'loading') {
     $('ph-selected-title').textContent = `${branchObj.t} — فرع #${branchObj.b}`;
     $('ph-selected-addr').textContent = `${branchObj.c} · ${branchObj.a}`;
     $('ph-selected-map').href = branchObj.m || `https://www.google.com/maps/search/?api=1&query=${branchObj.lat},${branchObj.lng}`;
-    $('ph-selected-banner').classList.remove('hidden');
+    $('ph-selected-banner')?.classList.remove('hidden');
+    syncAlertsButtonState();
     loadDraftOrderForBranch(branchObj.b);
     resolveBranchCourier(branchObj.b);
     loadPharmacyIncoming();
@@ -817,6 +1107,76 @@ if (document.readyState === 'loading') {
     return `
       <strong dir="ltr" style="display:block;text-align:start;">${en}</strong>
       ${ar && ar !== en ? `<div class="med-en-name" dir="auto">${ar}</div>` : ''}
+    `;
+  }
+
+  function buildQtyBoxesAndProgressHtml(r, inlineInputHtml = '') {
+    const reqQty = Math.max(1, Number(r.qty_requested) || 1);
+    const fulQty = Math.max(0, Number(r.qty_fulfilled) || 0);
+    const remQty = Math.max(0, reqQty - fulQty);
+    const pct = Math.min(100, Math.round((fulQty / reqQty) * 100));
+    const isNotFound = r.status === 'not_found';
+    const isFull = r.status === 'fulfilled' || fulQty >= reqQty;
+    const fillCls = isFull ? 'prog-full' : (isNotFound ? 'prog-missing' : (fulQty > 0 ? 'prog-partial' : 'prog-zero'));
+    const remLabel = isNotFound ? (currentLang === 'en' ? 'Missing' : 'ناقص') : t('remaining_lbl');
+
+    return `
+      <div class="qty-pills-row" style="margin-top:6px;">
+        <span class="qty-box-req mono">${t('requested_lbl')}: ${reqQty}</span>
+        <span class="qty-box-done mono">${t('fulfilled_lbl')}: ${fulQty}</span>
+        ${remQty > 0 ? `<span class="${isNotFound ? 'qty-box-missing' : 'qty-box-rem'} mono">${remLabel}: ${remQty}</span>` : ''}
+        ${inlineInputHtml}
+      </div>
+      <div class="item-progress-wrap">
+        <div class="item-progress-track">
+          <div class="item-progress-fill ${fillCls}" style="width:${pct}%"></div>
+        </div>
+        <span class="item-progress-pct mono">${fulQty}/${reqQty} (${pct}%)</span>
+      </div>
+    `;
+  }
+
+  function buildVisualItemsStripHtml(rows, { showBranchTag = false, title = '' } = {}) {
+    if (!rows || rows.length === 0) return '';
+    const R = 15;
+    const C = 2 * Math.PI * R;
+    const tilesHtml = rows.map((r) => {
+      const reqQty = Math.max(1, Number(r.qty_requested) || 1);
+      const fulQty = Math.max(0, Number(r.qty_fulfilled) || 0);
+      const pct = Math.min(1, fulQty / reqQty);
+      const offset = (C * (1 - pct)).toFixed(2);
+      const isNotFound = r.status === 'not_found';
+      const isFull = r.status === 'fulfilled' || fulQty >= reqQty;
+      const tileCls = isFull ? 'tile-full' : (isNotFound ? 'tile-missing' : 'tile-pending');
+      const strokeCol = isFull ? '#15803D' : (isNotFound ? '#DC2626' : '#D97706');
+      return `
+        <button type="button" class="visual-item-tile ${tileCls}" data-scroll-item="${r.id}" title="${r.item_name} (${fulQty}/${reqQty})">
+          <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}" />
+          <div class="tile-ring-box">
+            <svg class="tile-ring-svg" viewBox="0 0 38 38">
+              <circle class="tile-ring-bg" cx="19" cy="19" r="${R}"></circle>
+              <circle class="tile-ring-fg" cx="19" cy="19" r="${R}" stroke="${strokeCol}"
+                stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${offset}"></circle>
+            </svg>
+            <span class="tile-ring-text mono" style="color:${strokeCol};">${fulQty}/${reqQty}</span>
+          </div>
+          ${showBranchTag ? `<span class="tile-branch-tag mono">#${r.dest_branch}</span>` : ''}
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <div class="visual-items-strip-wrap">
+        <div class="visual-items-strip-head">
+          <strong>${title}</strong>
+          <div class="quick-orders-legend">
+            <span><i class="legend-dot green"></i> ${t('legend_fulfilled')}</span>
+            <span><i class="legend-dot amber"></i> ${currentLang === 'en' ? 'Searching / Partial' : 'قيد البحث / جزئي'}</span>
+            <span><i class="legend-dot red"></i> ${t('legend_not_found')}</span>
+          </div>
+        </div>
+        <div class="visual-items-strip">${tilesHtml}</div>
+      </div>
     `;
   }
 
@@ -1306,37 +1666,90 @@ if (document.readyState === 'loading') {
     if (!list || !activeBranch) return;
     await fetch30DayData();
     const myB = normBranch(activeBranch.b);
-    const rows = allRequests30d.filter((r) => normBranch(r.source_branch) === myB && r.status !== 'fulfilled');
+    const rows = allRequests30d.filter((r) => normBranch(r.source_branch) === myB && r.status !== 'fulfilled' && r.status !== 'not_found' && r.status !== 'prepared');
     if (badge) {
       badge.textContent = rows.length;
       badge.classList.toggle('hidden', rows.length === 0);
     }
     if (rows.length === 0) {
-      list.innerHTML = '<div class="empty-state">لا توجد أصناف مطلوبة من صيدليتك حالياً.</div>';
+      list.innerHTML = `<div class="empty-state">${t('no_incoming')}</div>`;
       return;
     }
-    list.innerHTML = rows.map((r) => {
-      const isPrep = r.status === 'prepared';
+
+    // Group by requesting pharmacy (dest_branch) with wide header box
+    const byDest = new Map();
+    rows.forEach((r) => {
+      const db = normBranch(r.dest_branch) || '-';
+      if (!byDest.has(db)) byDest.set(db, []);
+      byDest.get(db).push(r);
+    });
+
+    list.innerHTML = Array.from(byDest.entries()).map(([db, dRows]) => {
+      const dInfo = getBranchInfo(db);
+      const rowsHtml = dRows.map((r) => {
+        const isPrep = r.status === 'prepared';
+        const prepVal = (Number(r.qty_fulfilled) > 0) ? Number(r.qty_fulfilled) : (Number(r.qty_requested) || 1);
+        const timeStr = r.created_at ? new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="item-row" data-inc-id="${r.id}" style="${isPrep ? 'border-inline-start:4px solid var(--emerald);background:rgba(21,128,61,0.05);' : ''}">
+            <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+              data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+            <div class="item-row-info">
+              ${formatItemTitleHtml(r.item_code, r.item_name)}
+              <div class="history-meta-grid" style="margin-top:6px;">
+                <span class="history-meta-pill mono">${t('code_lbl')}: <b>#${r.item_code}</b></span>
+                <span class="history-meta-pill mono">${t('requested_lbl')}: <b>${r.qty_requested}</b></span>
+                ${isPrep ? `<span class="qty-box-done mono">${t('fulfilled_lbl')}: ${prepVal}</span>` : ''}
+                ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
+                ${timeStr ? `<span class="history-meta-pill">🕒 <b>${timeStr}</b></span>` : ''}
+              </div>
+            </div>
+            <div class="prep-otp-group" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <label class="qty-pill" title="${currentLang === 'en' ? 'Prepared quantity' : 'عدد العبوات التي تم تجهيزها'}">
+                <span>${currentLang === 'en' ? 'Qty:' : 'المحضّر:'}</span>
+                <input type="number" class="inline-take-input prep-qty-input mono" min="0" value="${prepVal}" />
+              </label>
+              <input type="text" class="source-branch-mini prep-otp-input mono" value="${r.source_otp || ''}" placeholder="OTP" title="OTP" />
+              ${isPrep
+                ? `<button type="button" class="btn-outline btn-prepared-active save-prep-otp-btn" data-req-id="${r.id}">${t('mark_prepared_otp')}</button>`
+                : `<button type="button" class="btn-primary mark-prepared-btn" data-req-id="${r.id}">${t('mark_prepared')}</button>`}
+            </div>
+          </div>
+        `;
+      }).join('');
+
       return `
-        <div class="item-row" data-inc-id="${r.id}">
-          <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
-            data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
-          <div class="item-row-info">
-            ${formatItemTitleHtml(r.item_code, r.item_name)}
-            <div class="muted mono">مطلوب لصيدلية #${r.dest_branch} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''}</div>
+        <div class="cr-pharmacy-order-group">
+          <div class="cr-pharmacy-order-banner">
+            <div class="cr-banner-title">
+              <span class="cr-banner-branch-num mono">${t('ph_badge', { b: db })}</span>
+              <strong style="font-size:1rem;">${dInfo.t}</strong>
+            </div>
+            <div class="cr-banner-meta">
+              <span class="cr-order-pill mono">${dRows.length} ${t('item_unit')}</span>
+            </div>
           </div>
-          <div class="prep-otp-group">
-            <input type="text" class="source-branch-mini prep-otp-input mono" value="${r.source_otp || ''}" placeholder="OTP (اختياري)" title="أدخل رمز OTP التحضير (اختياري)" />
-            ${isPrep
-              ? `<button type="button" class="btn-outline save-prep-otp-btn" data-req-id="${r.id}">تم التجهيز ✓ (حفظ OTP)</button>`
-              : `<button type="button" class="btn-primary mark-prepared-btn" data-req-id="${r.id}">تم التجهيز</button>`}
-          </div>
+          ${rowsHtml}
         </div>
       `;
     }).join('');
   }
 
-  if ($('refresh-ph-incoming')) $('refresh-ph-incoming').addEventListener('click', loadPharmacyIncoming);
+  function wireRefreshWithFeedback(btnId, fn) {
+    const btn = $(btnId);
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      btn.classList.add('btn-spin-active');
+      try {
+        await fn();
+        showToast(currentLang === 'en' ? 'Updated ✓' : 'تم التحديث ✓');
+      } finally {
+        setTimeout(() => btn.classList.remove('btn-spin-active'), 350);
+      }
+    });
+  }
+
+  wireRefreshWithFeedback('refresh-ph-incoming', loadPharmacyIncoming);
   if ($('ph-incoming-list')) {
     $('ph-incoming-list').addEventListener('click', async (e) => {
       const zoomEl = e.target.closest('[data-zoom-src]');
@@ -1346,38 +1759,131 @@ if (document.readyState === 'loading') {
       const reqId = btn.dataset.reqId;
       const rowEl = btn.closest('[data-inc-id]');
       const otpInp = rowEl ? rowEl.querySelector('.prep-otp-input') : null;
+      const qtyInp = rowEl ? rowEl.querySelector('.prep-qty-input') : null;
       const sourceOtp = otpInp ? otpInp.value.trim() : '';
+      const curRow = allRequests30d.find((r) => r.id === reqId);
+      const prepQty = qtyInp ? Math.max(0, Number(qtyInp.value) || 0) : (Number(curRow?.qty_requested) || 1);
 
       const local = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]');
       const idx = local.findIndex((r) => r.id === reqId);
       if (idx !== -1) {
         local[idx].status = 'prepared';
+        local[idx].qty_fulfilled = prepQty;
         if (sourceOtp) local[idx].source_otp = sourceOtp;
         localStorage.setItem(LS_LOCAL_REQS, JSON.stringify(local));
       }
       if (sb) {
         try {
-          const patch = { status: 'prepared' };
+          const patch = { status: 'prepared', qty_fulfilled: prepQty };
           if (sourceOtp) patch.source_otp = sourceOtp;
           await sb.from('transfer_requests').update(patch).eq('id', reqId);
         } catch (_) {}
       }
-      showToast(sourceOtp ? `تم تأكيد التجهيز وحفظ OTP (${sourceOtp})` : 'تم تأكيد تجهيز الصنف للصيدلية الطالبة');
+      showToast(currentLang === 'en'
+        ? `Prepared ${prepQty}${sourceOtp ? ` · OTP: ${sourceOtp}` : ''}`
+        : (sourceOtp ? `تم تأكيد التجهيز (${prepQty} عبوة) وحفظ OTP (${sourceOtp})` : `تم تأكيد تجهيز (${prepQty} عبوة) للصيدلية الطالبة`));
       loadPharmacyIncoming();
     });
   }
 
+  let phHistoryShowAllOrders = false;
+
   async function loadPharmacyHistory() {
     const list = $('ph-history-list');
+    const quickWrap = $('ph-history-quick-orders');
     if (!activeBranch) {
+      if (quickWrap) quickWrap.classList.add('hidden');
       list.innerHTML = '<div class="empty-state">اختر الصيدلية لعرض سجل آخر 30 يوماً.</div>';
       return;
     }
     await fetch30DayData();
-    const rows = allRequests30d.filter((r) => String(r.dest_branch) === String(activeBranch.b));
-    if (rows.length === 0) {
-      list.innerHTML = '<div class="empty-state">لا توجد طلبات مسجلة لهذه الصيدلية خلال آخر 30 يوماً.</div>';
+    const myB = normBranch(activeBranch.b);
+    const rows = allRequests30d
+      .filter((r) => normBranch(r.dest_branch) === myB)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    const branchCases = allCases30d
+      .filter((c) => normBranch(c.dest_branch) === myB)
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    if (rows.length === 0 && branchCases.length === 0) {
+      if (quickWrap) quickWrap.classList.add('hidden');
+      list.innerHTML = `<div class="empty-state">${t('no_history')}</div>`;
       return;
+    }
+
+    // Build Latest 10 Orders Quick Boxes
+    if (quickWrap) {
+      const orderGroups = new Map();
+      rows.forEach((r) => {
+        const oKey = r.order_code || `BATCH-${(r.created_at || '').slice(0, 16)}`;
+        if (!orderGroups.has(oKey)) orderGroups.set(oKey, []);
+        orderGroups.get(oKey).push(r);
+      });
+      const allOrderEntries = Array.from(orderGroups.entries());
+      const latest10 = phHistoryShowAllOrders ? allOrderEntries : allOrderEntries.slice(0, 10);
+      let courierOrdCnt = 0;
+      let pharmacyOrdCnt = 0;
+      const boxesHtml = latest10.map(([oKey, oRows]) => {
+        const allFulfilled = oRows.every((x) =>
+          x.status === 'fulfilled' || (x.status === 'prepared' && (Number(x.qty_fulfilled) || 0) >= (Number(x.qty_requested) || 1))
+        );
+        const hasNotFound = oRows.some((x) => x.status === 'not_found');
+        const boxCls = allFulfilled ? 'status-fulfilled' : (hasNotFound ? 'status-not-found' : 'status-pending');
+        const boxStatusTxt = allFulfilled
+          ? 'مكتمل ✓'
+          : (hasNotFound ? 'لم يجد / ناقص ✕' : 'قيد التنفيذ ⏳');
+        const firstDate = oRows[0]?.created_at ? new Date(oRows[0].created_at) : null;
+        const timeStr = firstDate ? firstDate.toLocaleDateString(fmtLocale(), { month: 'short', day: 'numeric' }) + ' · ' + firstDate.toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+        const displayCode = oRows[0]?.order_code || oKey.replace('BATCH-', '');
+
+        const hasPh = oRows.some((x) => x.target_type === 'pharmacy' || x.target_type === 'both' || x.source_branch);
+        const hasCr = oRows.some((x) => x.target_type !== 'pharmacy');
+        if (hasPh && !hasCr) pharmacyOrdCnt++;
+        else if (hasCr && !hasPh) courierOrdCnt++;
+        else { pharmacyOrdCnt++; courierOrdCnt++; }
+
+        const typeCls = (hasPh && !hasCr) ? 'route-pill-pharmacy' : ((hasPh && hasCr) ? 'route-pill-both' : 'route-pill-courier');
+        const srcBranches = [...new Set(oRows.map((x) => normBranch(x.source_branch)).filter(Boolean))];
+        const typeTxt = (hasPh && !hasCr)
+          ? (currentLang === 'en' ? `🏪 Pharmacy #${srcBranches.join(',') || '-'}` : `🏪 صيدلية #${srcBranches.join(',') || '-'}`)
+          : ((hasPh && hasCr)
+            ? (currentLang === 'en' ? `🚚+🏪 Courier & #${srcBranches.join(',')}` : `🚚+🏪 مندوب وصيدلية #${srcBranches.join(',')}`)
+            : (currentLang === 'en' ? '🚚 Courier' : '🚚 طلب مندوب'));
+
+        return `
+          <button type="button" class="quick-order-box ${boxCls}" data-jump-order="${oKey}">
+            <span class="quick-order-code mono">${displayCode}</span>
+            <span class="quick-order-type-tag ${typeCls}">${typeTxt}</span>
+            <span class="quick-order-meta">${oRows.length} ${t('item_unit')} · ${timeStr}</span>
+            <span class="quick-order-status">${boxStatusTxt}</span>
+          </button>
+        `;
+      }).join('');
+      const toggleOrdersBtnHtml = allOrderEntries.length > 10 ? `
+        <button type="button" class="btn-outline" id="toggle-all-history-orders-btn" style="padding:4px 10px;font-size:0.76rem;">
+          ${phHistoryShowAllOrders
+            ? (currentLang === 'en' ? 'Show Latest 10 Only' : 'إظهار أحدث 10 فقط')
+            : (currentLang === 'en' ? `Show All (${allOrderEntries.length} Orders · 30d)` : `عرض كل الطلبات (${allOrderEntries.length} · 30 يوم)`)}
+        </button>
+      ` : '';
+      quickWrap.innerHTML = `
+        <div class="quick-orders-head">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong>${phHistoryShowAllOrders
+              ? (currentLang === 'en' ? `All Orders (${allOrderEntries.length} · 30 Days)` : `كل طلبات آخر 30 يوماً (${allOrderEntries.length})`)
+              : t('quick_orders_title', { n: latest10.length })}</strong>
+            <span class="quick-order-type-tag route-pill-courier">${currentLang === 'en' ? `🚚 Courier (${courierOrdCnt})` : `🚚 طلبات المندوب (${courierOrdCnt})`}</span>
+            <span class="quick-order-type-tag route-pill-pharmacy">${currentLang === 'en' ? `🏪 Pharmacies (${pharmacyOrdCnt})` : `🏪 طلبات الصيدليات (${pharmacyOrdCnt})`}</span>
+            ${toggleOrdersBtnHtml}
+          </div>
+          <div class="quick-orders-legend">
+            <span><i class="legend-dot green"></i> ${t('legend_fulfilled')}</span>
+            <span><i class="legend-dot amber"></i> ${t('legend_pending')}</span>
+            <span><i class="legend-dot red"></i> ${t('legend_not_found')}</span>
+          </div>
+        </div>
+        <div class="quick-orders-strip">${boxesHtml}</div>
+      `;
+      quickWrap.classList.remove('hidden');
     }
 
     const groups = new Map();
@@ -1391,42 +1897,97 @@ if (document.readyState === 'loading') {
     });
 
     list.innerHTML = Array.from(groups.entries()).map(([dayKey, dayRows]) => {
-      const dayLabel = dayKey === todayKey
-        ? `اليوم (${dayKey})`
-        : (dayKey === yestKey ? `أمس (${dayKey})` : new Date(dayKey).toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' }));
+      const isToday = dayKey === todayKey;
+      const dayLabel = isToday
+        ? `${t('today')} (${dayKey})`
+        : (dayKey === yestKey ? `${t('yesterday')} (${dayKey})` : new Date(dayKey).toLocaleDateString(fmtLocale(), { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' }));
 
       const rowsHtml = dayRows.map((r) => {
-        const badgeCls = r.status === 'fulfilled'
-          ? 'badge-fulfilled'
-          : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending'));
-        const statusTxt = r.status === 'fulfilled'
-          ? 'تم التسليم'
-          : (r.status === 'prepared'
-            ? `تم التجهيز من صيدلية #${r.source_branch || '-'}${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}`
-            : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'قيد الانتظار'));
+        const oKey = r.order_code || `BATCH-${(r.created_at || '').slice(0, 16)}`;
+        const reqQty = Number(r.qty_requested) || 1;
+        const fulQty = Number(r.qty_fulfilled) || 0;
+        const remQty = Math.max(0, reqQty - fulQty);
+        const isPrepFull = r.status === 'prepared' && fulQty >= reqQty;
+        const statusKey = (r.status === 'fulfilled' || isPrepFull)
+          ? 'fulfilled'
+          : (r.status === 'not_found'
+            ? 'not-found'
+            : (r.status === 'prepared' ? 'prepared' : (r.status === 'partial' ? 'partial' : 'pending')));
+        const badgeCls = `badge-${statusKey}`;
+        let statusTxt = t('status_pending');
+        if (r.status === 'fulfilled') statusTxt = t('status_fulfilled');
+        else if (r.status === 'not_found') {
+          statusTxt = fulQty > 0
+            ? (currentLang === 'en'
+              ? `Prepared ${fulQty}, missing ${remQty} not found (${t('status_closed')})`
+              : `تم تحضير ${fulQty} وناقص ${remQty} لم يجده المندوب (مغلق)`)
+            : `${t('status_not_found')} (${t('status_closed')})`;
+        } else if (r.status === 'prepared') {
+          statusTxt = currentLang === 'en'
+            ? `Prepared by #${r.source_branch || '-'}${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}${isPrepFull ? ' ✓' : ''}`
+            : `تم التجهيز من صيدلية #${r.source_branch || '-'}${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}${isPrepFull ? ' ✓' : ''}`;
+        } else if (r.status === 'partial') {
+          statusTxt = currentLang === 'en' ? `Partial (${fulQty}/${reqQty})` : `جزئي (${fulQty}/${reqQty})`;
+        }
 
         const courierText = r.courier_code
           ? getCourierDisplayName(r.courier_code)
-          : (assignedCouriersForBranch.length > 0 ? assignedCouriersForBranch.map((c) => `${c.name || 'مندوب'} (ID: ${c.courier_code})`).join(' · ') : 'المندوب');
-        let routeLabel = `مُرسل إلى: ${courierText}`;
+          : (assignedCouriersForBranch.length > 0 ? assignedCouriersForBranch.map((c) => `${c.name || (currentLang === 'en' ? 'Courier' : 'مندوب')} (ID: ${c.courier_code})`).join(' · ') : (currentLang === 'en' ? 'Courier' : 'المندوب'));
+        let routeLabel = currentLang === 'en' ? `🚚 Sent to: ${courierText}` : `🚚 مرسل إلى: ${courierText}`;
+        let routePillCls = 'route-pill-courier';
         if (r.target_type === 'pharmacy') {
-          routeLabel = `مطلوب من: صيدلية #${r.source_branch || '-'}`;
+          routeLabel = currentLang === 'en' ? `🏪 Requested from: Pharmacy #${r.source_branch || '-'}` : `🏪 مطلوب من: صيدلية #${r.source_branch || '-'}`;
+          routePillCls = 'route-pill-pharmacy';
         } else if (r.target_type === 'both' || r.source_branch) {
-          routeLabel = `مُرسل إلى: ${courierText} + صيدلية #${r.source_branch}`;
+          routeLabel = currentLang === 'en' ? `🚚+🏪 Sent to: ${courierText} + Pharmacy #${r.source_branch}` : `🚚+🏪 مرسل إلى: ${courierText} + صيدلية #${r.source_branch}`;
+          routePillCls = 'route-pill-both';
         }
+        const timeStr = r.created_at ? new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '-';
+        const itemDay = (r.created_at || '').slice(0, 10);
+        const itemCases = branchCases.filter((c) => {
+          if (r.case_id && c.id === r.case_id) return true;
+          const hasCode = (c.items_summary || []).some((it) => String(it.code) === String(r.item_code));
+          return hasCode && (!itemDay || (c.created_at || '').slice(0, 10) >= itemDay);
+        });
+        const deliveryStripHtml = itemCases.length > 0 ? `
+          <div class="history-delivery-strip">
+            <strong style="width:100%;color:var(--emerald);font-size:0.78rem;">📦 ${currentLang === 'en' ? `Delivery Cases (${itemCases.length}):` : `تفاصيل التسليم والأكياس (${itemCases.length} كيس):`}</strong>
+            ${itemCases.map((c) => {
+              const srcB = normBranch(c.source_branch) || '-';
+              const matchIt = (c.items_summary || []).find((it) => String(it.code) === String(r.item_code));
+              const qtyInBag = matchIt ? matchIt.qty : '';
+              const srcOtpAttr = c.source_otp ? `data-copy-otp="${c.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : '';
+              const destOtpAttr = c.dest_otp ? `data-copy-otp="${c.dest_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : '';
+              return `
+                <span class="otp-box-src mono" ${srcOtpAttr}>${currentLang === 'en' ? `From #${srcB}` : `من صيدلية #${srcB}`}${qtyInBag ? ` (×${qtyInBag})` : ''} · Src OTP: ${c.source_otp || '-'} ${c.source_otp ? '📋' : ''}</span>
+                <span class="otp-box-dest mono" ${destOtpAttr}>${currentLang === 'en' ? `Dest OTP: ${c.dest_otp || '-'}` : `OTP الاستلام: ${c.dest_otp || '-'}`} ${c.dest_otp ? '📋' : ''}</span>
+              `;
+            }).join('')}
+          </div>
+        ` : '';
 
         return `
-          <div class="item-row">
-            <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
-              data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
-            <div class="item-row-info">
-              ${formatItemTitleHtml(r.item_code, r.item_name)}
-              <div class="muted mono">#${r.item_code} · الكمية: ${r.qty_requested} ${r.order_code ? `· ${r.order_code}` : ''} · 🕒 ${new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</div>
-              <div class="route-box" dir="auto">${routeLabel}</div>
+          <div class="history-card status-${statusKey}" data-order-key="${oKey}" data-item-card-id="${r.id}">
+            <div class="history-card-top">
+              <div class="history-card-main">
+                <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                  data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+                <div class="item-row-info">
+                  ${formatItemTitleHtml(r.item_code, r.item_name)}
+                  ${buildQtyBoxesAndProgressHtml(r)}
+                </div>
+              </div>
+              <div class="history-card-actions">
+                <span class="badge ${badgeCls}" ${r.status === 'prepared' && r.source_otp ? `data-copy-otp="${r.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${statusTxt}${r.status === 'prepared' && r.source_otp ? ' 📋' : ''}</span>
+                <button type="button" class="btn-danger-outline del-req-btn" data-del-req="${r.id}" title="${t('delete')}">${t('delete')}</button>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span class="badge ${badgeCls}">${statusTxt}</span>
-              <button type="button" class="btn-danger-outline del-req-btn" data-del-req="${r.id}" title="حذف">حذف</button>
+            ${deliveryStripHtml}
+            <div class="history-meta-grid">
+              ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
+              <span class="history-meta-pill mono">${t('code_lbl')}: <b>#${r.item_code}</b></span>
+              <span class="history-meta-pill">🕒 <b>${timeStr}</b></span>
+              <span class="history-meta-pill ${routePillCls}" dir="auto">${routeLabel}</span>
             </div>
           </div>
         `;
@@ -1434,19 +1995,122 @@ if (document.readyState === 'loading') {
 
       return `
         <div class="history-day-group">
-          <div class="history-day-header">
+          <div class="history-day-header ${isToday ? 'is-today' : ''}">
             <span>${dayLabel}</span>
             <div style="display:flex;align-items:center;gap:8px;">
-              <span class="mono muted">${dayRows.length} صنف</span>
-              <button type="button" class="btn-danger-outline del-day-btn" data-del-day="${dayKey}" data-del-branch="${activeBranch.b}">حذف اليوم</button>
+              <span class="mono muted">${dayRows.length} ${t('item_unit')}</span>
+              <button type="button" class="btn-danger-outline del-day-btn" data-del-day="${dayKey}" data-del-branch="${activeBranch.b}">${t('delete_day')}</button>
             </div>
           </div>
           ${rowsHtml}
         </div>
       `;
     }).join('');
+
+    const uniqueSrcBranches = new Set(branchCases.map((c) => normBranch(c.source_branch)).filter(Boolean));
+    const premiumReportHtml = branchCases.length > 0 ? `
+      <details class="ph-premium-report-card">
+        <summary class="ph-premium-report-head" style="cursor:pointer;list-style:none;">
+          <div>
+            <strong style="font-size:1rem;">📦 ${currentLang === 'en' ? 'Incoming Delivery & Cases Report' : 'تقرير الأكياس والتسليمات القادمة للصيدلية'}</strong>
+            <div class="muted" style="font-size:0.8rem;">${currentLang === 'en' ? 'Click to view all cases, source branches & receiving OTPs' : 'اضغط لعرض تفاصيل الأكياس، الصيدليات المحوّلة، ورموز الـ OTP للاستلام'}</div>
+          </div>
+          <div class="ph-premium-stats-row">
+            <span class="ph-premium-stat-pill mono" style="color:var(--emerald);">${currentLang === 'en' ? `${branchCases.length} Cases` : `${branchCases.length} كيس`}</span>
+            <span class="ph-premium-stat-pill mono" style="color:#2563EB;">${currentLang === 'en' ? `From ${uniqueSrcBranches.size} Pharmacies` : `من ${uniqueSrcBranches.size} صيدلية`}</span>
+            <span class="ph-premium-stat-pill">${currentLang === 'en' ? 'Details ▾' : 'عرض التفاصيل ▾'}</span>
+          </div>
+        </summary>
+        <div class="ph-report-cases-grid" style="margin-top:10px;">
+          ${branchCases.map((c) => {
+            const srcB = normBranch(c.source_branch) || '-';
+            const srcInfo = getBranchInfo(srcB);
+            const cTime = c.created_at ? new Date(c.created_at).toLocaleDateString(fmtLocale(), { month: 'short', day: 'numeric' }) + ' · ' + new Date(c.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+            return `
+              <div class="ph-report-case-mini">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                  <strong style="font-size:0.86rem;">${currentLang === 'en' ? `From #${srcB}` : `من صيدلية #${srcB}`} (${srcInfo.t})</strong>
+                  <span class="muted mono" style="font-size:0.72rem;">${cTime}</span>
+                </div>
+                <div class="case-otp-boxes-row" style="margin:2px 0;">
+                  <span class="otp-box-dest mono" ${c.dest_otp ? `data-copy-otp="${c.dest_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${currentLang === 'en' ? `Dest OTP: ${c.dest_otp || '-'}` : `OTP الاستلام: ${c.dest_otp || '-'}`} ${c.dest_otp ? '📋' : ''}</span>
+                  <span class="otp-box-src mono" ${c.source_otp ? `data-copy-otp="${c.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${currentLang === 'en' ? `Src OTP: ${c.source_otp || '-'}` : `OTP المصدر: ${c.source_otp || '-'}`} ${c.source_otp ? '📋' : ''}</span>
+                </div>
+                <div class="muted" style="font-size:0.76rem;">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+                ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline" style="padding:4px 8px;font-size:0.75rem;align-self:flex-start;">${t('order_link')}</a>` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </details>
+    ` : '';
+
+    const visualStrip = buildVisualItemsStripHtml(phHistoryShowAllOrders ? rows : rows.slice(0, 24), {
+      showBranchTag: false,
+      title: currentLang === 'en' ? 'Quick Item Status Overview (Click to jump)' : 'ملخص سريع لحالة الأصناف (اضغط للانتقال للصنف)'
+    });
+    const myPreparedRows = allRequests30d
+      .filter((r) => normBranch(r.source_branch) === myB && (r.status === 'prepared' || r.status === 'fulfilled'))
+      .sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    const myPreparedHtml = myPreparedRows.length > 0 ? `
+      <details class="ph-premium-report-card" style="margin-top:10px;border-color:rgba(37,99,235,0.32);background:linear-gradient(135deg,rgba(37,99,235,0.08),rgba(21,128,61,0.04));">
+        <summary class="ph-premium-report-head" style="cursor:pointer;list-style:none;">
+          <div>
+            <strong style="font-size:0.96rem;">🔒 ${currentLang === 'en' ? 'Prepared & Locked Requests (Sent to Other Pharmacies)' : 'طلبات قمت بتجهيزها وإغلاقها لصيدليات أخرى'}</strong>
+            <div class="muted" style="font-size:0.78rem;">${currentLang === 'en' ? 'Click to view prepared items, quantities & OTPs' : 'اضغط لعرض الأصناف المحضّرة والكميات ورموز الـ OTP'}</div>
+          </div>
+          <div class="ph-premium-stats-row">
+            <span class="ph-premium-stat-pill mono" style="color:var(--emerald);">${myPreparedRows.length} ${t('item_unit')}</span>
+            <span class="ph-premium-stat-pill">${currentLang === 'en' ? 'Details ▾' : 'عرض التفاصيل ▾'}</span>
+          </div>
+        </summary>
+        <div class="courier-items-list" style="margin-top:10px;">
+          ${myPreparedRows.map((r) => {
+            const pTime = r.created_at ? new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+            return `
+              <div class="item-row" style="border-inline-start:4px solid var(--emerald);">
+                <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                  data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+                <div class="item-row-info">
+                  ${formatItemTitleHtml(r.item_code, r.item_name)}
+                  <div class="history-meta-grid" style="margin-top:6px;">
+                    <span class="history-meta-pill mono">${t('to_ph', { b: r.dest_branch })}</span>
+                    <span class="qty-box-done mono">${t('fulfilled_lbl')}: ${r.qty_fulfilled || r.qty_requested}</span>
+                    ${r.source_otp ? `<span class="otp-box-src mono" data-copy-otp="${r.source_otp}">OTP: ${r.source_otp} 📋</span>` : ''}
+                    ${r.order_code ? `<span class="history-meta-pill mono">${r.order_code}</span>` : ''}
+                    ${pTime ? `<span class="history-meta-pill">🕒 ${pTime}</span>` : ''}
+                  </div>
+                </div>
+                <span class="badge badge-fulfilled">🔒 ${currentLang === 'en' ? 'Locked / Prepared' : 'مغلق · تم التجهيز'}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </details>
+    ` : '';
+
+    list.innerHTML = visualStrip + premiumReportHtml + myPreparedHtml + list.innerHTML;
   }
-  $('refresh-ph-history').addEventListener('click', loadPharmacyHistory);
+  wireRefreshWithFeedback('refresh-ph-history', loadPharmacyHistory);
+  if ($('ph-history-quick-orders')) {
+    $('ph-history-quick-orders').addEventListener('click', (e) => {
+      if (e.target.closest('#toggle-all-history-orders-btn')) {
+        phHistoryShowAllOrders = !phHistoryShowAllOrders;
+        loadPharmacyHistory();
+        return;
+      }
+      const btn = e.target.closest('[data-jump-order]');
+      if (!btn) return;
+      const oKey = btn.dataset.jumpOrder;
+      const matches = [...document.querySelectorAll(`#ph-history-list [data-order-key="${CSS.escape(oKey)}"]`)];
+      if (matches.length === 0) return;
+      matches[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+      matches.forEach((el) => {
+        el.classList.add('flash-highlight');
+        setTimeout(() => el.classList.remove('flash-highlight'), 1800);
+      });
+    });
+  }
 
   async function deleteRequestsByIds(ids) {
     if (!ids || ids.length === 0) return;
@@ -1717,7 +2381,7 @@ if (document.readyState === 'loading') {
   let courierStatusFilter = 'ALL'; // ALL | NEEDS | CLEAR
 
   $('courier-branch-filter').addEventListener('change', renderCourierFilteredData);
-  $('refresh-courier-btn').addEventListener('click', renderCourierDashboard);
+  wireRefreshWithFeedback('refresh-courier-btn', renderCourierDashboard);
 
   document.querySelector('.status-legend')?.addEventListener('click', (e) => {
     const needsBadge = e.target.closest('.dot-badge.needs');
@@ -1734,6 +2398,63 @@ if (document.readyState === 'loading') {
     }
   });
 
+  function openPharmacyDetailModal(b) {
+    const info = getBranchInfo(b);
+    const pending = allRequests30d.filter((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled' && r.status !== 'not_found' && r.target_type !== 'pharmacy');
+    const notFound = allRequests30d.filter((r) => String(r.dest_branch) === String(b) && r.status === 'not_found' && r.target_type !== 'pharmacy');
+    const cases = allCases30d.filter((c) => String(c.dest_branch) === String(b));
+    const mapHref = info.m || `https://www.google.com/maps/search/?api=1&query=${info.lat},${info.lng}`;
+    $('ph-detail-title').textContent = `${info.t} — فرع #${b}`;
+    $('ph-detail-body').innerHTML = `
+      <div class="history-meta-grid" style="border-top:none;padding-top:0;">
+        <span class="history-meta-pill">المدينة: <b>${info.c || '-'}</b></span>
+        <span class="history-meta-pill">رقم الفرع: <b class="mono">#${b}</b></span>
+      </div>
+      <div class="muted" style="font-size:0.88rem;">العنوان: ${info.a || 'غير مسجل'}</div>
+      <div class="ph-detail-grid">
+        <div class="branch-stat-box ${pending.length > 0 ? 'has-needs' : ''}">
+          <span class="branch-stat-label">الأصناف المطلوبة</span>
+          <strong class="branch-stat-val mono">${pending.length} صنف</strong>
+        </div>
+        <div class="branch-stat-box ${cases.length > 0 ? 'has-cases' : ''}">
+          <span class="branch-stat-label">الأكياس المسجلة</span>
+          <strong class="branch-stat-val mono">${cases.length} كيس</strong>
+        </div>
+        <div class="branch-stat-box">
+          <span class="branch-stat-label">ناقص / لم يجد</span>
+          <strong class="branch-stat-val mono" style="color:${notFound.length > 0 ? '#DC2626' : 'inherit'};">${notFound.length} صنف</strong>
+        </div>
+      </div>
+      <div class="modal-actions-row">
+        <a href="${mapHref}" target="_blank" rel="noopener" class="btn-map" style="flex:1;">
+          <i data-lucide="map-pin"></i><span>فتح اللوكيشن</span>
+        </a>
+        <button type="button" class="btn-primary" id="ph-detail-show-items-btn" data-pick="${b}" style="flex:1;">
+          <i data-lucide="package-search"></i><span>عرض طلبات الصيدلية</span>
+        </button>
+      </div>
+    `;
+    $('pharmacy-detail-modal').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  if ($('close-ph-detail-btn')) {
+    $('close-ph-detail-btn').addEventListener('click', () => $('pharmacy-detail-modal').classList.add('hidden'));
+  }
+  if ($('pharmacy-detail-modal')) {
+    $('pharmacy-detail-modal').addEventListener('click', (e) => {
+      if (e.target === $('pharmacy-detail-modal')) $('pharmacy-detail-modal').classList.add('hidden');
+      const showBtn = e.target.closest('#ph-detail-show-items-btn');
+      if (showBtn) {
+        const b = showBtn.dataset.pick;
+        $('pharmacy-detail-modal').classList.add('hidden');
+        $('courier-branch-filter').value = b;
+        renderCourierFilteredData();
+        $('courier-items-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
+  }
+
   async function renderCourierDashboard() {
     await fetch30DayData();
     const assigned = courierProfile?.assigned_branches || [];
@@ -1747,7 +2468,8 @@ if (document.readyState === 'loading') {
     let clearCount = 0;
     const cardsHtml = assigned.map((b) => {
       const info = getBranchInfo(b);
-      const pending = allRequests30d.filter((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled');
+      const pending = allRequests30d.filter((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled' && r.status !== 'not_found' && r.target_type !== 'pharmacy');
+      const notFound = allRequests30d.filter((r) => String(r.dest_branch) === String(b) && r.status === 'not_found' && r.target_type !== 'pharmacy');
       const cases = allCases30d.filter((c) => String(c.dest_branch) === String(b));
       const needsToday = pending.length > 0;
       if (needsToday) needsCount++; else clearCount++;
@@ -1755,17 +2477,28 @@ if (document.readyState === 'loading') {
       if (courierStatusFilter === 'CLEAR' && needsToday) return '';
       const mapHref = info.m || `https://www.google.com/maps/search/?api=1&query=${info.lat},${info.lng}`;
       return `
-        <div class="branch-status-card ${needsToday ? 'needs' : 'clear'}">
+        <div class="branch-status-card clickable ${needsToday ? 'needs' : 'clear'}" data-branch-detail="${b}" title="اضغط لعرض تفاصيل الصيدلية">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <strong>${info.t}</strong>
-            <span class="mono muted">#${b}</span>
+            <span class="cr-banner-branch-num mono">#${b}</span>
           </div>
-          <span class="muted">${info.c} · ${needsToday ? `محتاجة ${pending.length} صنف` : 'لا توجد نواقص'} · ${cases.length} كيس</span>
+          <span class="muted" style="font-size:0.78rem;">${info.c || ''}</span>
+          <div class="branch-stat-boxes">
+            <div class="branch-stat-box ${needsToday ? 'has-needs' : ''}">
+              <span class="branch-stat-label">المطلوب</span>
+              <strong class="branch-stat-val mono">${pending.length} صنف</strong>
+            </div>
+            <div class="branch-stat-box ${cases.length > 0 ? 'has-cases' : ''}">
+              <span class="branch-stat-label">الأكياس</span>
+              <strong class="branch-stat-val mono">${cases.length} كيس</strong>
+            </div>
+          </div>
+          ${notFound.length > 0 ? `<span class="mono" style="font-size:0.74rem;color:#DC2626;font-weight:700;">✕ لم يجد: ${notFound.length} صنف</span>` : ''}
           <div style="display:flex;gap:8px;margin-top:4px;">
-            <a href="${mapHref}" target="_blank" rel="noopener" class="btn-map" style="flex:1;padding:7px;">
-              <i data-lucide="map-pin"></i><span>اللوكيشن</span>
+            <a href="${mapHref}" target="_blank" rel="noopener" class="btn-map btn-map-icon-only" title="${t('open_location')}">
+              <i data-lucide="map-pin"></i>
             </a>
-            <button type="button" class="btn-outline filter-pick-btn" data-pick="${b}" style="flex:1;padding:7px;">عرض الأصناف</button>
+            <button type="button" class="btn-outline filter-pick-btn" data-pick="${b}" style="flex:1;padding:7px;">${t('show_items')}</button>
           </div>
         </div>
       `;
@@ -1779,17 +2512,19 @@ if (document.readyState === 'loading') {
   }
 
   $('courier-branches-grid').addEventListener('click', (e) => {
+    if (e.target.closest('.btn-map')) return;
     const btn = e.target.closest('.filter-pick-btn');
-    if (!btn) return;
-    const b = btn.dataset.pick;
+    const card = e.target.closest('[data-branch-detail]');
+    const b = btn ? btn.dataset.pick : (card ? card.dataset.branchDetail : null);
+    if (!b) return;
     $('courier-branch-filter').value = b;
     renderCourierFilteredData();
     const count = allRequests30d.filter((r) => normBranch(r.dest_branch) === normBranch(b) && r.target_type !== 'pharmacy').length;
     if (count === 0) {
-      showToast(`لا توجد أصناف مطلوبة لفرع #${b} حالياً`);
+      showToast(currentLang === 'en' ? `No requested items for #${b} right now` : `لا توجد أصناف مطلوبة لفرع #${b} حالياً`);
     } else {
-      showToast(`عرض ${count} صنف لفرع #${b}`);
-      $('courier-items-list')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      showToast(currentLang === 'en' ? `Showing ${count} item(s) for #${b}` : `عرض ${count} صنف لفرع #${b}`);
+      $('courier-items-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
 
@@ -1801,7 +2536,7 @@ if (document.readyState === 'loading') {
     let targetBranches = filterVal === 'ALL' ? assigned : [filterVal];
     if (filterVal === 'ALL' && courierStatusFilter !== 'ALL') {
       targetBranches = assigned.filter((b) => {
-        const hasPending = allRequests30d.some((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled');
+        const hasPending = allRequests30d.some((r) => String(r.dest_branch) === String(b) && r.status !== 'fulfilled' && r.status !== 'not_found' && r.target_type !== 'pharmacy');
         return courierStatusFilter === 'NEEDS' ? hasPending : !hasPending;
       });
     }
@@ -1825,76 +2560,147 @@ if (document.readyState === 'loading') {
     } else if (items.length === 0) {
       listEl.innerHTML = '<div class="empty-state">لا توجد طلبات لهذه الصيدليات حالياً.</div>';
     } else {
-      const dayGroups = new Map();
+      // Group by Pharmacy (dest_branch), sorted by branch number
+      const branchGroups = new Map();
       items.forEach((r) => {
-        const dk = (r.created_at || '').slice(0, 10) || 'غير محدد';
-        if (!dayGroups.has(dk)) dayGroups.set(dk, []);
-        dayGroups.get(dk).push(r);
+        const bKey = normBranch(r.dest_branch) || 'غير محدد';
+        if (!branchGroups.has(bKey)) branchGroups.set(bKey, []);
+        branchGroups.get(bKey).push(r);
+      });
+      const sortedBranchEntries = Array.from(branchGroups.entries()).sort((a, b) => {
+        const na = Number(a[0]);
+        const nb = Number(b[0]);
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+        return String(a[0]).localeCompare(String(b[0]));
       });
 
-      listEl.innerHTML = Array.from(dayGroups.entries()).map(([dk, dayRows]) => {
-        const rowsHtml = dayRows.map((r) => {
-          const badgeCls = r.status === 'fulfilled'
-            ? 'badge-fulfilled'
-            : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending'));
-          const statusTxt = r.status === 'fulfilled'
-            ? 'مكتمل'
-            : (r.status === 'prepared' ? `جاهز للاستلام${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}` : (r.status === 'partial' ? `جزئي (${r.qty_fulfilled}/${r.qty_requested})` : 'مطلوب'));
-          const checked = selectedItemIds.has(r.id) ? 'checked' : '';
-          const srcTxt = r.source_branch ? ` · من صيدلية #${r.source_branch}` : '';
-          const ordTxt = r.order_code ? ` · ${r.order_code}` : '';
-          const reqTime = new Date(r.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-          const reqQty = Number(r.qty_requested) || 1;
-          const fulQty = Number(r.qty_fulfilled) || 0;
-          const remQty = Math.max(0, reqQty - fulQty);
-          const takeVal = inlineTakeQtyMap.get(r.id) ?? (remQty || reqQty);
+      // Quick Jump Boxes at the top
+      const quickJumpHtml = `
+        <div class="courier-quick-jump-bar">
+          <span class="quick-jump-label">انتقال سريع للصيدلية:</span>
+          ${sortedBranchEntries.map(([bKey, bRows]) => `
+            <button type="button" class="quick-ph-jump-btn" data-jump-branch="${bKey}">
+              <span class="mono">صيدلية #${bKey}</span>
+              <span class="quick-ph-jump-count mono">${bRows.length}</span>
+            </button>
+          `).join('')}
+        </div>
+      `;
 
-          return `
-            <div class="item-row">
-              ${r.status !== 'fulfilled' ? `<input type="checkbox" class="item-check" data-id="${r.id}" ${checked} />` : ''}
-              <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
-                data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code} · فرع #${r.dest_branch}" />
-              <div class="item-row-info">
-                ${formatItemTitleHtml(r.item_code, r.item_name)}
-                <div class="muted mono">إلى فرع #${r.dest_branch}${srcTxt} · كود #${r.item_code}${ordTxt} · 🕒 ${reqTime}</div>
-                <div class="qty-pills-row">
-                  <span class="qty-pill mono">المطلوب: ${reqQty}</span>
-                  ${fulQty > 0 ? `<span class="qty-pill done mono">تم: ${fulQty}</span>` : ''}
-                  ${remQty > 0 ? `<span class="qty-pill rem mono">متبقي: ${remQty}</span>` : ''}
-                  ${r.status !== 'fulfilled' ? `
-                    <label class="qty-pill" title="حدد الكمية التي أحضرتها (لو أقل من المطلوب تصبح جزئي)">
-                      <span>إحضار:</span>
-                      <input type="number" class="inline-take-input mono" min="1" max="${remQty || reqQty}" value="${takeVal}" data-inline-qty="${r.id}" />
-                    </label>
+      // Render each Pharmacy -> grouped by Order Code + Date with Wide Header Box
+      const groupsHtml = sortedBranchEntries.map(([bKey, bRows]) => {
+        const bInfo = getBranchInfo(bKey);
+        const orderMap = new Map();
+        bRows.forEach((r) => {
+          const dk = (r.created_at || '').slice(0, 10) || 'غير محدد';
+          const oKey = r.order_code ? `${r.order_code}__${dk}` : `DATE__${dk}`;
+          if (!orderMap.has(oKey)) orderMap.set(oKey, { orderCode: r.order_code || 'طلب مباشر', dk, createdAt: r.created_at, rows: [] });
+          orderMap.get(oKey).rows.push(r);
+        });
+
+        const ordersHtml = Array.from(orderMap.values()).map((grp) => {
+          const dt = grp.createdAt ? new Date(grp.createdAt) : null;
+          const dateLabel = fmtDayLabel(grp.dk);
+          const timeLabel = dt ? dt.toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+          const isTodayGrp = grp.dk === todayKey;
+
+          const rowsHtml = grp.rows.map((r) => {
+            const reqQty = Number(r.qty_requested) || 1;
+            const fulQty = Number(r.qty_fulfilled) || 0;
+            const remQty = Math.max(0, reqQty - fulQty);
+            const isNotFound = r.status === 'not_found';
+            const badgeCls = r.status === 'fulfilled'
+              ? 'badge-fulfilled'
+              : (isNotFound
+                ? 'badge-not-found'
+                : (r.status === 'prepared' ? 'badge-prepared' : (r.status === 'partial' ? 'badge-partial' : 'badge-pending')));
+            let statusTxt = t('status_needed');
+            if (r.status === 'fulfilled') statusTxt = t('status_fulfilled_cr');
+            else if (isNotFound) {
+              statusTxt = fulQty > 0
+                ? (currentLang === 'en'
+                  ? `Prepared ${fulQty}, missing ${remQty} not found (${t('status_closed')})`
+                  : `تم تحضير ${fulQty} وناقص ${remQty} لم يجده المندوب (مغلق)`)
+                : `${t('status_not_found')} (${t('status_closed')})`;
+            } else if (r.status === 'prepared') {
+              statusTxt = currentLang === 'en'
+                ? `Ready${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}`
+                : `جاهز للاستلام${r.source_otp ? ` · OTP: ${r.source_otp}` : ''}`;
+            } else if (r.status === 'partial') {
+              statusTxt = currentLang === 'en' ? `Partial (${fulQty}/${reqQty})` : `جزئي (${fulQty}/${reqQty})`;
+            }
+            const checked = selectedItemIds.has(r.id) ? 'checked' : '';
+            const srcTxt = r.source_branch ? ` · ${t('from_ph', { b: r.source_branch })}` : '';
+            const reqTime = new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' });
+            const takeVal = inlineTakeQtyMap.get(r.id) ?? (remQty || reqQty);
+
+            const inlineTakeHtml = (r.status !== 'fulfilled' && !isNotFound) ? `
+              <label class="qty-pill">
+                <span>${t('bring_lbl')}</span>
+                <input type="number" class="inline-take-input mono" min="1" value="${takeVal}" data-inline-qty="${r.id}" />
+              </label>
+            ` : '';
+
+            return `
+              <div class="item-row" data-item-card-id="${r.id}" style="${isNotFound ? 'opacity:0.85;border-inline-start:4px solid #DC2626;' : ''}">
+                ${(r.status !== 'fulfilled' && !isNotFound) ? `<input type="checkbox" class="item-check" data-id="${r.id}" ${checked} />` : ''}
+                <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                  data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code} · #${r.dest_branch}" />
+                <div class="item-row-info">
+                  ${formatItemTitleHtml(r.item_code, r.item_name)}
+                  <div class="muted mono">${t('code_lbl')} #${r.item_code}${srcTxt} · 🕒 ${reqTime}</div>
+                  ${buildQtyBoxesAndProgressHtml(r, inlineTakeHtml)}
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="badge ${badgeCls}">${statusTxt}</span>
+                  ${(r.status !== 'fulfilled' && !isNotFound) ? `
+                    <button type="button" class="cr-quick-otp-btn" data-otp-item="${r.id}" title="${currentLang === 'en' ? 'Open OTP / Case Modal' : 'فتح مودال الـ OTP والكيس'}">
+                      🔑 OTP
+                    </button>
                   ` : ''}
+                  ${r.status !== 'fulfilled' ? `
+                    <button type="button" class="btn-not-found-outline cr-not-found-btn ${isNotFound ? 'is-active' : ''}" data-not-found="${r.id}">
+                      ${isNotFound ? t('reopen_item') : t('not_found_short')}
+                    </button>
+                  ` : ''}
+                  <button type="button" class="btn-danger-outline cr-del-req-btn" data-del-req="${r.id}" title="${t('delete')}">${t('delete')}</button>
                 </div>
               </div>
-              <div style="display:flex;align-items:center;gap:6px;">
-                <span class="badge ${badgeCls}">${statusTxt}</span>
-                <button type="button" class="btn-danger-outline cr-del-req-btn" data-del-req="${r.id}" title="حذف الصنف">حذف</button>
+            `;
+          }).join('');
+
+          return `
+            <div class="cr-pharmacy-order-group" id="cr-branch-group-${bKey}">
+              <div class="cr-pharmacy-order-banner">
+                <div class="cr-banner-title">
+                  <span class="cr-banner-branch-num mono">${t('ph_badge', { b: bKey })}</span>
+                  <strong style="font-size:1rem;">${bInfo.t}</strong>
+                </div>
+                <div class="cr-banner-meta">
+                  <span class="cr-order-pill mono">${t('order_num')}: ${grp.orderCode === 'طلب مباشر' ? t('direct_order') : grp.orderCode}</span>
+                  <span class="cr-order-pill ${isTodayGrp ? 'is-today' : ''}" style="${isTodayGrp ? 'background:rgba(21,128,61,0.14);border-color:var(--emerald);color:var(--emerald);font-weight:800;' : ''}">📅 ${dateLabel}${timeLabel ? ` · 🕒 ${timeLabel}` : ''}</span>
+                  <span class="cr-order-pill mono">${grp.rows.length} ${t('item_unit')}</span>
+                  <button type="button" class="btn-danger-outline cr-del-day-btn" data-del-day="${grp.dk}" data-del-branch="${bKey}">${t('delete_group')}</button>
+                </div>
               </div>
+              ${rowsHtml}
             </div>
           `;
         }).join('');
 
-        return `
-          <div class="history-day-group">
-            <div class="history-day-header">
-              <span>${fmtDayLabel(dk)}</span>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <span class="mono muted">${dayRows.length} صنف</span>
-                <button type="button" class="btn-danger-outline cr-del-day-btn" data-del-day="${dk}">حذف اليوم</button>
-              </div>
-            </div>
-            ${rowsHtml}
-          </div>
-        `;
+        return ordersHtml;
       }).join('');
+
+      const crVisualStrip = buildVisualItemsStripHtml(items.filter((x) => x.status !== 'fulfilled').slice(0, 30), {
+        showBranchTag: true,
+        title: currentLang === 'en' ? 'Items Needing Action / Search (Click to jump)' : 'ملخص الأصناف المطلوبة والمشاكل (اضغط للانتقال للصنف)'
+      });
+      listEl.innerHTML = quickJumpHtml + crVisualStrip + groupsHtml;
     }
 
     const casesEl = $('courier-cases-list');
     if (cases.length === 0) {
-      casesEl.innerHTML = '<div class="empty-state">لا توجد أكياس مسجلة بعد.</div>';
+      casesEl.innerHTML = `<div class="empty-state">${t('no_cases')}</div>`;
     } else {
       const cDays = new Map();
       cases.forEach((c) => {
@@ -1906,24 +2712,46 @@ if (document.readyState === 'loading') {
       });
 
       casesEl.innerHTML = Array.from(cDays.entries()).map(([dk, srcMap]) => {
+        const isToday = dk === todayKey;
+        const totalBags = Array.from(srcMap.values()).reduce((s, a) => s + a.length, 0);
+        const jumpBoxesHtml = Array.from(srcMap.entries()).map(([srcBranch, srcCases]) => `
+          <button type="button" class="case-source-jump-box" data-jump-case="cr-case-src-${dk}-${srcBranch}">
+            <span class="mono">${t('from_ph', { b: srcBranch })}</span>
+            <span class="case-source-jump-count mono">${srcCases.length} ${t('case_unit')}</span>
+          </button>
+        `).join('');
+
         const srcHtml = Array.from(srcMap.entries()).map(([srcBranch, srcCases]) => {
           const srcInfo = getBranchInfo(srcBranch);
-          const bagsHtml = srcCases.map((c, idx) => `
-            <div class="item-row">
-              <div class="item-row-info">
-                <strong>كيس #${srcCases.length - idx} — إلى صيدلية #${c.dest_branch} · 🕒 ${new Date(c.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}</strong>
-                <div class="muted mono" dir="ltr">Source OTP: ${c.source_otp || '-'} | Dest OTP: ${c.dest_otp || '-'}</div>
-                <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+          const bagsHtml = srcCases.map((c, idx) => {
+            const cTime = new Date(c.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' });
+            const srcNum = c.source_branch || srcBranch;
+            const srcOtpBox = currentLang === 'en'
+              ? `From #${srcNum} · OTP: ${c.source_otp || '-'}`
+              : `من صيدلية #${srcNum} · OTP: ${c.source_otp || '-'}`;
+            const destOtpBox = currentLang === 'en'
+              ? `To #${c.dest_branch || '-'} · OTP: ${c.dest_otp || '-'}`
+              : `إلى صيدلية #${c.dest_branch || '-'} · OTP: ${c.dest_otp || '-'}`;
+            return `
+              <div class="item-row">
+                <div class="item-row-info">
+                  <strong>${t('bag_num', { n: srcCases.length - idx })} — ${t('to_ph', { b: c.dest_branch })} · 🕒 ${cTime}</strong>
+                  <div class="case-otp-boxes-row">
+                    <span class="otp-box-src mono" ${c.source_otp ? `data-copy-otp="${c.source_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${srcOtpBox} ${c.source_otp ? '📋' : ''}</span>
+                    <span class="otp-box-dest mono" ${c.dest_otp ? `data-copy-otp="${c.dest_otp}" title="${currentLang === 'en' ? 'Click to copy OTP' : 'اضغط لنسخ الـ OTP'}"` : ''}>${destOtpBox} ${c.dest_otp ? '📋' : ''}</span>
+                  </div>
+                  <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+                </div>
+                <div style="display:flex;gap:6px;align-items:center;">
+                  ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline">${t('order_link')}</a>` : ''}
+                  <button type="button" class="btn-danger-outline del-case-btn" data-del-case="${c.id}">${t('delete')}</button>
+                </div>
               </div>
-              <div style="display:flex;gap:6px;align-items:center;">
-                ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline">رابط الطلب</a>` : ''}
-                <button type="button" class="btn-danger-outline del-case-btn" data-del-case="${c.id}">حذف</button>
-              </div>
-            </div>
-          `).join('');
+            `;
+          }).join('');
           return `
-            <div class="case-source-group">
-              <div class="case-source-title">من صيدلية #${srcBranch} (${srcInfo.t}) — ${srcCases.length} كيس</div>
+            <div class="case-source-group" id="cr-case-src-${dk}-${srcBranch}">
+              <div class="case-source-title">${t('from_ph', { b: srcBranch })} (${srcInfo.t}) — ${srcCases.length} ${t('case_unit')}</div>
               ${bagsHtml}
             </div>
           `;
@@ -1931,9 +2759,13 @@ if (document.readyState === 'loading') {
 
         return `
           <div class="history-day-group">
-            <div class="history-day-header">
+            <div class="history-day-header ${isToday ? 'is-today' : ''}">
               <span>${fmtDayLabel(dk)}</span>
-              <span class="mono muted">${Array.from(srcMap.values()).reduce((s, a) => s + a.length, 0)} كيس</span>
+              <span class="mono muted">${totalBags} ${t('case_unit')}</span>
+            </div>
+            <div class="case-source-jump-strip">
+              <span class="quick-jump-label">${t('quick_jump_src')}</span>
+              ${jumpBoxesHtml}
             </div>
             ${srcHtml}
           </div>
@@ -1950,6 +2782,51 @@ if (document.readyState === 'loading') {
   });
 
   $('courier-items-list').addEventListener('click', async (e) => {
+    const otpBtn = e.target.closest('.cr-quick-otp-btn');
+    if (otpBtn) {
+      openOtpModalForSelection(otpBtn.dataset.otpItem);
+      return;
+    }
+    const jumpBtn = e.target.closest('.quick-ph-jump-btn');
+    if (jumpBtn) {
+      const targetEl = $(`cr-branch-group-${jumpBtn.dataset.jumpBranch}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        targetEl.classList.add('flash-highlight');
+        setTimeout(() => targetEl.classList.remove('flash-highlight'), 1800);
+      }
+      return;
+    }
+    const nfBtn = e.target.closest('.cr-not-found-btn');
+    if (nfBtn) {
+      const reqId = nfBtn.dataset.notFound;
+      const curRow = allRequests30d.find((r) => r.id === reqId);
+      const reqQty = Number(curRow?.qty_requested) || 1;
+      const fulQty = Number(curRow?.qty_fulfilled) || 0;
+      let nextStatus = 'not_found';
+      if (curRow?.status === 'not_found') {
+        nextStatus = fulQty >= reqQty ? 'fulfilled' : (fulQty > 0 ? 'partial' : 'pending');
+      }
+      const local = JSON.parse(localStorage.getItem(LS_LOCAL_REQS) || '[]');
+      const idx = local.findIndex((r) => r.id === reqId);
+      if (idx !== -1) {
+        local[idx].status = nextStatus;
+        localStorage.setItem(LS_LOCAL_REQS, JSON.stringify(local));
+      }
+      if (sb) {
+        try { await sb.from('transfer_requests').update({ status: nextStatus }).eq('id', reqId); } catch (_) {}
+      }
+      if (nextStatus === 'not_found') selectedItemIds.delete(reqId);
+      if (nextStatus === 'not_found') {
+        showToast(fulQty > 0
+          ? (currentLang === 'en' ? `Closed: ${fulQty} prepared, ${reqQty - fulQty} not found` : `تم الإغلاق: تحضير ${fulQty} وناقص ${reqQty - fulQty} لم يجده المندوب`)
+          : (currentLang === 'en' ? 'Marked as Not Found (Closed)' : 'تم تسجيل الصنف كـ «ناقص / لم يجده» وإغلاقه'));
+      } else {
+        showToast(currentLang === 'en' ? 'Item reopened' : 'تمت إعادة فتح الصنف');
+      }
+      renderCourierDashboard();
+      return;
+    }
     const delBtn = e.target.closest('.cr-del-req-btn');
     if (delBtn) {
       if (!confirm('هل تريد حذف هذا الصنف؟')) return;
@@ -1961,9 +2838,10 @@ if (document.readyState === 'loading') {
     const delDayBtn = e.target.closest('.cr-del-day-btn');
     if (delDayBtn) {
       const dk = delDayBtn.dataset.delDay;
+      const brOnly = delDayBtn.dataset.delBranch;
       const filterVal = $('courier-branch-filter').value;
       const assigned = courierProfile?.assigned_branches || [];
-      const targetBranches = filterVal === 'ALL' ? assigned : [filterVal];
+      const targetBranches = brOnly ? [normBranch(brOnly)] : (filterVal === 'ALL' ? assigned : [filterVal]);
       const ids = allRequests30d
         .filter((r) => targetBranches.includes(normBranch(r.dest_branch)) && r.target_type !== 'pharmacy' && (r.created_at || '').slice(0, 10) === dk)
         .map((r) => r.id);
@@ -1975,6 +2853,16 @@ if (document.readyState === 'loading') {
   });
 
   $('courier-cases-list').addEventListener('click', async (e) => {
+    const jumpCase = e.target.closest('.case-source-jump-box');
+    if (jumpCase) {
+      const targetEl = $(jumpCase.dataset.jumpCase);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.classList.add('flash-highlight');
+        setTimeout(() => targetEl.classList.remove('flash-highlight'), 1800);
+      }
+      return;
+    }
     const btn = e.target.closest('.del-case-btn');
     if (!btn) return;
     if (!confirm('هل تريد حذف هذا الكيس؟')) return;
@@ -1989,6 +2877,25 @@ if (document.readyState === 'loading') {
   });
 
   document.addEventListener('click', (e) => {
+    const copyOtpEl = e.target.closest('[data-copy-otp]');
+    if (copyOtpEl) {
+      const val = copyOtpEl.dataset.copyOtp;
+      if (val && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(val);
+        showToast(currentLang === 'en' ? `Copied OTP: ${val}` : `تم نسخ OTP: ${val}`);
+      }
+      return;
+    }
+    const tile = e.target.closest('.visual-item-tile[data-scroll-item]');
+    if (tile) {
+      const card = document.querySelector(`[data-item-card-id="${CSS.escape(tile.dataset.scrollItem)}"]`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('flash-highlight');
+        setTimeout(() => card.classList.remove('flash-highlight'), 1800);
+      }
+      return;
+    }
     const zoomEl = e.target.closest('#courier-items-list [data-zoom-src], #ph-history-list [data-zoom-src]');
     if (zoomEl) openZoomModal(zoomEl.dataset.zoomSrc, zoomEl.dataset.zoomTitle, zoomEl.dataset.zoomMeta);
   });
@@ -2001,13 +2908,39 @@ if (document.readyState === 'loading') {
     updateSelectionBar();
   });
 
+  let selectionJumpIdx = 0;
+  if ($('selection-count-label')) {
+    $('selection-count-label').addEventListener('click', () => {
+      const ids = Array.from(selectedItemIds);
+      if (ids.length === 0) return;
+      const targetId = ids[selectionJumpIdx % ids.length];
+      selectionJumpIdx = (selectionJumpIdx + 1) % ids.length;
+      const el = document.querySelector(`#courier-items-list [data-item-card-id="${CSS.escape(targetId)}"]`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.add('flash-highlight');
+        setTimeout(() => el.classList.remove('flash-highlight'), 1800);
+      }
+    });
+  }
+
   function updateSelectionBar() {
     const bar = $('courier-selection-bar');
+    const floatBtn = $('floating-otp-btn');
+    const floatCount = $('floating-otp-count');
+    const isCourierActive = $('view-courier')?.classList.contains('active');
     if (selectedItemIds.size > 0) {
       bar.classList.remove('hidden');
-      $('selection-count-label').textContent = `تم تحديد ${selectedItemIds.size} صنف`;
+      $('selection-count-label').textContent = currentLang === 'en'
+        ? `${selectedItemIds.size} item(s) selected`
+        : `تم تحديد ${selectedItemIds.size} صنف`;
+      if (floatBtn && isCourierActive) {
+        floatBtn.classList.remove('hidden');
+        if (floatCount) floatCount.textContent = selectedItemIds.size;
+      }
     } else {
       bar.classList.add('hidden');
+      if (floatBtn) floatBtn.classList.add('hidden');
     }
   }
 
@@ -2032,27 +2965,55 @@ if (document.readyState === 'loading') {
     }
   }
 
-  $('open-otp-modal-btn').addEventListener('click', () => {
+  function resetOtpModalFields() {
+    if ($('drs-sms-input')) $('drs-sms-input').value = '';
+    if ($('case-source-branch')) $('case-source-branch').value = '';
+    if ($('case-source-otp')) $('case-source-otp').value = '';
+    if ($('case-dest-branch')) $('case-dest-branch').value = '';
+    if ($('case-dest-otp')) $('case-dest-otp').value = '';
+    if ($('case-order-url')) $('case-order-url').value = '';
+    if ($('otp-selected-items-qty')) $('otp-selected-items-qty').innerHTML = '';
+    drsExtractedItems = [];
+  }
+
+  function openOtpModalForSelection(fallbackItemId = null) {
+    resetOtpModalFields();
+    if (selectedItemIds.size === 0 && fallbackItemId) {
+      selectedItemIds.add(fallbackItemId);
+      const cb = document.querySelector(`#courier-items-list .item-check[data-id="${CSS.escape(fallbackItemId)}"]`);
+      if (cb) cb.checked = true;
+      updateSelectionBar();
+    }
     const chosen = allRequests30d.filter((r) => selectedItemIds.has(r.id));
-    if (chosen.length === 0) return;
-    $('case-dest-branch').value = chosen[0].dest_branch;
-    $('otp-selected-items-qty').innerHTML = chosen.map((r) => {
-      const rem = Math.max(1, (r.qty_requested || 1) - (r.qty_fulfilled || 0));
-      const val = inlineTakeQtyMap.get(r.id) ?? rem;
-      return `
-      <div class="otp-qty-row">
-        <span dir="auto">${r.item_name} (متبقي ${rem} من ${r.qty_requested})</span>
-        <input type="number" min="1" max="${rem}" value="${Math.min(rem, val)}" data-qty-for="${r.id}" />
-      </div>
-    `;
-    }).join('');
+    if (chosen.length > 0) {
+      const destSet = new Set(chosen.map((c) => normBranch(c.dest_branch)).filter(Boolean));
+      if (destSet.size === 1) $('case-dest-branch').value = [...destSet][0];
+      const srcSet = new Set(chosen.map((c) => normBranch(c.source_branch)).filter(Boolean));
+      if (srcSet.size === 1) $('case-source-branch').value = [...srcSet][0];
+
+      $('otp-selected-items-qty').innerHTML = chosen.map((r) => {
+        const rem = Math.max(1, (r.qty_requested || 1) - (r.qty_fulfilled || 0));
+        const val = inlineTakeQtyMap.get(r.id) ?? rem;
+        return `
+          <div class="otp-qty-row">
+            <span dir="auto">${r.item_name} (${currentLang === 'en' ? `Rem ${rem}/${r.qty_requested}` : `متبقي ${rem} من ${r.qty_requested}`})</span>
+            <input type="number" min="1" value="${val}" data-qty-for="${r.id}" />
+          </div>
+        `;
+      }).join('');
+    }
     $('otp-modal').classList.remove('hidden');
     tryAutoPasteClipboard(true);
-  });
+  }
+
+  $('open-otp-modal-btn').addEventListener('click', () => openOtpModalForSelection());
+  if ($('floating-otp-btn')) {
+    $('floating-otp-btn').addEventListener('click', () => openOtpModalForSelection());
+  }
 
   if ($('open-direct-otp-modal-btn')) {
     $('open-direct-otp-modal-btn').addEventListener('click', () => {
-      $('otp-selected-items-qty').innerHTML = '';
+      resetOtpModalFields();
       $('otp-modal').classList.remove('hidden');
       tryAutoPasteClipboard(true);
     });
@@ -2081,12 +3042,14 @@ if (document.readyState === 'loading') {
     let fromBranch = '';
     let toBranch = '';
     let driverId = '';
+    let driverMobile = '';
     const itemsMap = new Map();
 
     for (let i = 0; i < clean.length; i++) {
       if (/^FROM$/i.test(clean[i]) && clean[i + 1]) fromBranch = normBranch(clean[i + 1]);
       if (/^TO$/i.test(clean[i]) && clean[i + 1]) toBranch = normBranch(clean[i + 1]);
       if (/^DRIVER NAME$/i.test(clean[i]) && clean[i + 1]) driverId = clean[i + 1].trim();
+      if (/^DRIVER MOBILE$/i.test(clean[i]) && clean[i + 1]) driverMobile = clean[i + 1].trim();
       if (/^ITEM QUANTITY$/i.test(clean[i])) {
         for (let j = i + 1; j + 2 < clean.length; j += 3) {
           const code = clean[j].trim();
@@ -2102,7 +3065,7 @@ if (document.readyState === 'loading') {
         break;
       }
     }
-    return { fromBranch, toBranch, driverId, items: Array.from(itemsMap.values()) };
+    return { fromBranch, toBranch, driverId, driverMobile, items: Array.from(itemsMap.values()) };
   }
 
   async function fetchDrsPdfData(orderId) {
@@ -2114,7 +3077,9 @@ if (document.readyState === 'loading') {
     if (location.protocol.startsWith('http')) {
       endpoints.push(`/api/drs-pdf?orderId=${orderId}`);
     }
+    endpoints.push(`https://monotrans.vercel.app/api/drs-pdf?orderId=${orderId}`);
     endpoints.push(`https://corsproxy.io/?${encodeURIComponent(`https://webservices.al-dawaa.com/drs/pdf.transfer.php?orderId=${orderId}`)}`);
+    endpoints.push(`https://webservices.al-dawaa.com/drs/pdf.transfer.php?orderId=${orderId}`);
 
     let pdfBytes = null;
     for (const ep of endpoints) {
@@ -2122,7 +3087,10 @@ if (document.readyState === 'loading') {
         const r = await fetch(ep);
         if (r.ok) {
           const ab = await r.arrayBuffer();
-          if (ab.byteLength > 100) { pdfBytes = ab; break; }
+          if (ab.byteLength > 200) {
+            const head = new TextDecoder().decode(ab.slice(0, 5));
+            if (head.startsWith('%PDF')) { pdfBytes = ab; break; }
+          }
         }
       } catch (_) {}
     }
@@ -2189,41 +3157,49 @@ if (document.readyState === 'loading') {
 
     const fromInfo = data.fromBranch ? getBranchInfo(data.fromBranch) : null;
     const toInfo = data.toBranch ? getBranchInfo(data.toBranch) : null;
+    const totalQty = data.items.reduce((s, it) => s + (Number(it.qty) || 1), 0);
     const actionBtnHtml = mode === 'courier'
-      ? `<button type="button" class="btn-primary drs-use-for-case-btn">تسجيل كيس بهذا الأوردر</button>`
-      : `<button type="button" class="btn-primary drs-add-all-draft-btn">+ إضافة الكل للطلب الحالي</button>`;
+      ? `<button type="button" class="btn-primary drs-use-for-case-btn">${currentLang === 'en' ? 'Register Case with Order' : 'تسجيل كيس بهذا الأوردر'}</button>`
+      : `<button type="button" class="btn-primary drs-add-all-draft-btn">${currentLang === 'en' ? '+ Add All to Draft' : '+ إضافة الكل للطلب الحالي'}</button>`;
 
     const itemsHtml = data.items.map((it) => {
       const m = masterBarcodeMap.get(String(it.code));
-      const imgUrl = (m && m.i) ? m.i : placeholderImg(it.code);
+      const imgUrl = (m && m.i) ? m.i : formatImgUrl(it.code);
       const needImg = !(m && m.i);
       const enTitle = (m && m.e) || it.name;
       return `
-        <div class="item-row" data-drs-code="${it.code}" data-drs-qty="${it.qty}" data-drs-name="${enTitle}">
+        <div class="item-row" data-drs-code="${it.code}" data-drs-qty="${it.qty}" data-drs-name="${enTitle}" style="border-inline-start:4px solid var(--accent);">
           <img src="${imgUrl}" alt="${enTitle}"
             data-zoom-src="${imgUrl}" data-zoom-title="${enTitle}" data-zoom-meta="CODE: ${it.code}"
             data-needs-img="${needImg ? '1' : '0'}" data-code="${it.code}" />
           <div class="item-row-info">
             ${formatItemTitleHtml(it.code, it.name)}
-            <div class="muted mono">كود #${it.code} · الكمية: ${it.qty}</div>
+            <div class="history-meta-grid" style="margin-top:6px;" dir="ltr">
+              <span class="history-meta-pill mono">ITEM CODE: <b>#${it.code}</b></span>
+              <span class="qty-box-req mono">QTY: ${it.qty}</span>
+            </div>
           </div>
-          ${mode === 'pharmacy' ? '<button type="button" class="btn-outline drs-add-one-btn">+ إضافة</button>' : `<span class="badge badge-pending mono">×${it.qty}</span>`}
+          ${mode === 'pharmacy' ? `<button type="button" class="btn-outline drs-add-one-btn">${currentLang === 'en' ? '+ Add' : '+ إضافة'}</button>` : `<span class="badge badge-pending mono">×${it.qty}</span>`}
         </div>
       `;
     }).join('');
 
     out._lastDrsData = data;
     out.innerHTML = `
-      <div class="selected-branch-banner" style="margin-top:0;margin-bottom:14px;">
-        <div>
-          <strong class="mono">DRS Order #${data.orderId}</strong>
-          <div class="muted">
-            من صيدلية: <b>#${data.fromBranch || '-'}</b> ${fromInfo ? `(${fromInfo.t})` : ''}
-            ← إلى صيدلية: <b>#${data.toBranch || '-'}</b> ${toInfo ? `(${toInfo.t})` : ''}
-            ${data.driverId ? ` · سائق #${data.driverId}` : ''}
+      <div class="ph-premium-report-card" dir="ltr" style="text-align:left;margin-bottom:14px;">
+        <div class="ph-premium-report-head">
+          <div>
+            <strong class="mono" style="font-size:1.05rem;">DRS ORDER #${data.orderId}</strong>
+            <div class="muted mono" style="font-size:0.78rem;">${data.items.length} Item(s) · Total Qty: ${totalQty}</div>
           </div>
+          ${actionBtnHtml}
         </div>
-        ${actionBtnHtml}
+        <div class="history-meta-grid" style="border-top:1px dashed var(--border);padding-top:10px;">
+          <span class="otp-box-src mono">FROM: #${data.fromBranch || '-'}${fromInfo ? ` (${fromInfo.c || fromInfo.t})` : ''}</span>
+          <span class="otp-box-dest mono">TO: #${data.toBranch || '-'}${toInfo ? ` (${toInfo.c || toInfo.t})` : ''}</span>
+          ${data.driverId ? `<span class="history-meta-pill mono">DRIVER ID: <b>${data.driverId}</b></span>` : ''}
+          ${data.driverMobile ? `<span class="history-meta-pill mono">MOBILE: <b>${data.driverMobile}</b></span>` : ''}
+        </div>
       </div>
       <div class="courier-items-list">${itemsHtml}</div>
     `;
@@ -2233,18 +3209,303 @@ if (document.readyState === 'loading') {
     });
   }
 
+  async function runItemCodeLookup(rawCode, fromDate, toDate, out, mode) {
+    const code = String(rawCode || '').replace(/^#/, '').trim();
+    if (!code) return showToast(currentLang === 'en' ? 'Enter a 6-digit item code' : 'أدخل كود الصنف السداسي');
+    out.innerHTML = `<div class="empty-state">${currentLang === 'en' ? 'Searching...' : 'جاري البحث...'}</div>`;
+    await fetch30DayData();
+
+    const inRange = (iso) => {
+      const dk = (iso || '').slice(0, 10);
+      return (!fromDate || dk >= fromDate) && (!toDate || dk <= toDate);
+    };
+    const myB = activeBranch ? normBranch(activeBranch.b) : '';
+    const assigned = courierProfile?.assigned_branches || [];
+
+    const reqs = allRequests30d.filter((r) => {
+      if (String(r.item_code || '').trim() !== code) return false;
+      if (!inRange(r.created_at)) return false;
+      if (mode === 'pharmacy' && myB) {
+        return normBranch(r.dest_branch) === myB || normBranch(r.source_branch) === myB;
+      }
+      if (mode === 'courier' && assigned.length > 0) {
+        return assigned.includes(normBranch(r.dest_branch)) || assigned.includes(normBranch(r.source_branch));
+      }
+      return true;
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    const cases = allCases30d.filter((c) => {
+      if (!inRange(c.created_at)) return false;
+      const hasItem = (c.items_summary || []).some((it) => String(it.code) === code);
+      if (!hasItem) return false;
+      if (mode === 'pharmacy' && myB) {
+        return normBranch(c.dest_branch) === myB || normBranch(c.source_branch) === myB;
+      }
+      if (mode === 'courier' && assigned.length > 0) {
+        return assigned.includes(normBranch(c.dest_branch)) || assigned.includes(normBranch(c.source_branch));
+      }
+      return true;
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    if (reqs.length === 0 && cases.length === 0) {
+      out.innerHTML = `<div class="empty-state">${currentLang === 'en' ? `No transfers found for item #${code} in this date range.` : `لا توجد طلبات أو تحويلات للصنف #${code} في الفترة المحددة.`}</div>`;
+      return;
+    }
+
+    const sampleName = reqs[0]?.item_name || '';
+    const reqsHtml = reqs.map((r) => {
+      const timeStr = r.created_at ? new Date(r.created_at).toLocaleDateString(fmtLocale(), { month: 'short', day: 'numeric' }) + ' · ' + new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+      const routePill = r.target_type === 'pharmacy'
+        ? `<span class="history-meta-pill route-pill-pharmacy">🏪 ${t('from_ph', { b: r.source_branch || '-' })} ← ${t('to_ph', { b: r.dest_branch })}</span>`
+        : `<span class="history-meta-pill route-pill-courier">🚚 ${t('to_ph', { b: r.dest_branch })}${r.source_branch ? ` · ${t('from_ph', { b: r.source_branch })}` : ''}</span>`;
+      const isPrepFull = r.status === 'prepared' && (Number(r.qty_fulfilled) || 0) >= (Number(r.qty_requested) || 1);
+      const stCls = (r.status === 'fulfilled' || isPrepFull) ? 'fulfilled' : (r.status === 'not_found' ? 'not-found' : (r.status === 'prepared' ? 'prepared' : 'pending'));
+      const stTxt = (r.status === 'fulfilled' || isPrepFull)
+        ? t('status_fulfilled')
+        : (r.status === 'not_found' ? t('status_not_found') : (r.status === 'prepared' ? (currentLang === 'en' ? 'Prepared' : 'تم التجهيز') : t('status_pending')));
+      return `
+        <div class="history-card status-${stCls}" data-item-card-id="${r.id}">
+          <div class="history-card-top">
+            <div class="history-card-main">
+              <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+              <div class="item-row-info">
+                ${formatItemTitleHtml(r.item_code, r.item_name)}
+                ${buildQtyBoxesAndProgressHtml(r)}
+              </div>
+            </div>
+            <span class="badge badge-${stCls}">${stTxt}</span>
+          </div>
+          <div class="history-meta-grid">
+            ${routePill}
+            ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
+            ${r.source_otp ? `<span class="otp-box-src mono" data-copy-otp="${r.source_otp}">OTP: ${r.source_otp} 📋</span>` : ''}
+            <span class="history-meta-pill">🕒 <b>${timeStr}</b></span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    const casesHtml = cases.map((c) => {
+      const cTime = c.created_at ? new Date(c.created_at).toLocaleDateString(fmtLocale(), { month: 'short', day: 'numeric' }) + ' · ' + new Date(c.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+      const matchIt = (c.items_summary || []).find((it) => String(it.code) === code);
+      return `
+        <div class="item-row" style="border-inline-start:4px solid var(--emerald);">
+          <div class="item-row-info">
+            <strong>📦 ${currentLang === 'en' ? 'Case' : 'كيس'} — ${matchIt ? `${matchIt.name} (×${matchIt.qty})` : `#${code}`} · 🕒 ${cTime}</strong>
+            <div class="case-otp-boxes-row">
+              <span class="otp-box-src mono" ${c.source_otp ? `data-copy-otp="${c.source_otp}"` : ''}>${t('from_ph', { b: c.source_branch })} · OTP: ${c.source_otp || '-'} ${c.source_otp ? '📋' : ''}</span>
+              <span class="otp-box-dest mono" ${c.dest_otp ? `data-copy-otp="${c.dest_otp}"` : ''}>${t('to_ph', { b: c.dest_branch })} · OTP: ${c.dest_otp || '-'} ${c.dest_otp ? '📋' : ''}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    out.innerHTML = `
+      <div class="ph-premium-report-card" style="margin-bottom:14px;">
+        <div class="ph-premium-report-head">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="${formatImgUrl(code)}" alt="${sampleName}" style="width:48px;height:48px;object-fit:contain;background:#fff;border-radius:10px;padding:3px;border:1px solid var(--border);" />
+            <div>
+              ${formatItemTitleHtml(code, sampleName)}
+              <span class="muted mono">#${code} · ${fromDate} → ${toDate}</span>
+            </div>
+          </div>
+          <div class="ph-premium-stats-row">
+            <span class="ph-premium-stat-pill mono">${reqs.length} ${currentLang === 'en' ? 'Requests' : 'طلب'}</span>
+            <span class="ph-premium-stat-pill mono" style="color:var(--emerald);">${cases.length} ${t('case_unit')}</span>
+          </div>
+        </div>
+      </div>
+      <div class="courier-items-list">${reqsHtml}${casesHtml}</div>
+    `;
+  }
+
+  async function runBranchTransferLookup(rawBranch, fromDate, toDate, out, mode) {
+    const targetB = normBranch(rawBranch);
+    if (!targetB) return showToast(currentLang === 'en' ? 'Enter a pharmacy number' : 'أدخل رقم الصيدلية');
+    out.innerHTML = `<div class="empty-state">${currentLang === 'en' ? 'Searching...' : 'جاري البحث...'}</div>`;
+    await fetch30DayData();
+
+    const inRange = (iso) => {
+      const dk = (iso || '').slice(0, 10);
+      return (!fromDate || dk >= fromDate) && (!toDate || dk <= toDate);
+    };
+    const myB = activeBranch ? normBranch(activeBranch.b) : '';
+
+    const reqs = allRequests30d.filter((r) => {
+      if (!inRange(r.created_at)) return false;
+      const src = normBranch(r.source_branch);
+      const dst = normBranch(r.dest_branch);
+      if (mode === 'pharmacy' && myB) {
+        return (src === targetB && dst === myB) || (dst === targetB && src === myB) || (targetB === myB && (src === myB || dst === myB));
+      }
+      return src === targetB || dst === targetB;
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    const cases = allCases30d.filter((c) => {
+      if (!inRange(c.created_at)) return false;
+      const src = normBranch(c.source_branch);
+      const dst = normBranch(c.dest_branch);
+      if (mode === 'pharmacy' && myB) {
+        return (src === targetB && dst === myB) || (dst === targetB && src === myB) || (targetB === myB && (src === myB || dst === myB));
+      }
+      return src === targetB || dst === targetB;
+    }).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+    if (reqs.length === 0 && cases.length === 0) {
+      out.innerHTML = `<div class="empty-state">${currentLang === 'en' ? `No transfers found for Pharmacy #${targetB} in this date range.` : `لا توجد تحويلات للصيدلية #${targetB} في الفترة المحددة.`}</div>`;
+      return;
+    }
+
+    const bInfo = getBranchInfo(targetB);
+    const fromTargetCases = cases.filter((c) => normBranch(c.source_branch) === targetB);
+    const toTargetCases = cases.filter((c) => normBranch(c.dest_branch) === targetB);
+    const fromTargetReqs = reqs.filter((r) => normBranch(r.source_branch) === targetB);
+    const toTargetReqs = reqs.filter((r) => normBranch(r.dest_branch) === targetB);
+    const fromCount = fromTargetCases.length + fromTargetReqs.length;
+    const toCount = toTargetCases.length + toTargetReqs.length;
+
+    const renderBranchResults = (dirFilter = 'ALL') => {
+      const fCases = dirFilter === 'FROM' ? fromTargetCases : (dirFilter === 'TO' ? toTargetCases : cases);
+      const fReqs = dirFilter === 'FROM' ? fromTargetReqs : (dirFilter === 'TO' ? toTargetReqs : reqs);
+
+      const casesHtml = fCases.map((c) => {
+        const cTime = c.created_at ? new Date(c.created_at).toLocaleDateString(fmtLocale(), { month: 'short', day: 'numeric' }) + ' · ' + new Date(c.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="item-row" style="border-inline-start:4px solid var(--emerald);">
+            <div class="item-row-info">
+              <strong>📦 ${currentLang === 'en' ? 'Completed Case' : 'كيس تحويل مكتمل'} · 🕒 ${cTime}</strong>
+              <div class="case-otp-boxes-row">
+                <span class="otp-box-src mono" ${c.source_otp ? `data-copy-otp="${c.source_otp}"` : ''}>${t('from_ph', { b: c.source_branch })} · OTP: ${c.source_otp || '-'} ${c.source_otp ? '📋' : ''}</span>
+                <span class="otp-box-dest mono" ${c.dest_otp ? `data-copy-otp="${c.dest_otp}"` : ''}>${t('to_ph', { b: c.dest_branch })} · OTP: ${c.dest_otp || '-'} ${c.dest_otp ? '📋' : ''}</span>
+              </div>
+              <div class="muted">${(c.items_summary || []).map((x) => `${x.name} (×${x.qty})`).join(' · ')}</div>
+            </div>
+            ${c.order_url ? `<a href="${c.order_url}" target="_blank" rel="noopener" class="btn-outline">${t('order_link')}</a>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const reqsHtml = fReqs.map((r) => {
+        const timeStr = r.created_at ? new Date(r.created_at).toLocaleDateString(fmtLocale(), { month: 'short', day: 'numeric' }) + ' · ' + new Date(r.created_at).toLocaleTimeString(fmtLocale(), { hour: '2-digit', minute: '2-digit' }) : '';
+        const isPrepFull = r.status === 'prepared' && (Number(r.qty_fulfilled) || 0) >= (Number(r.qty_requested) || 1);
+        const stCls = (r.status === 'fulfilled' || isPrepFull) ? 'fulfilled' : (r.status === 'not_found' ? 'not-found' : (r.status === 'prepared' ? 'prepared' : 'pending'));
+        const stTxt = (r.status === 'fulfilled' || isPrepFull)
+          ? t('status_fulfilled')
+          : (r.status === 'not_found' ? t('status_not_found') : (r.status === 'prepared' ? (currentLang === 'en' ? 'Prepared' : 'تم التجهيز') : t('status_pending')));
+
+        const relCase = r.case_id ? cases.find((c) => c.id === r.case_id) : null;
+        const srcOtp = r.source_otp || relCase?.source_otp || '';
+        const destOtp = relCase?.dest_otp || '';
+
+        return `
+          <div class="history-card status-${stCls}">
+            <div class="history-card-top">
+              <div class="history-card-main">
+                <img src="${r.item_image || formatImgUrl(r.item_code)}" alt="${r.item_name}"
+                  data-zoom-src="${r.item_image || formatImgUrl(r.item_code)}" data-zoom-title="${r.item_name}" data-zoom-meta="CODE: ${r.item_code}" />
+                <div class="item-row-info">
+                  ${formatItemTitleHtml(r.item_code, r.item_name)}
+                  ${buildQtyBoxesAndProgressHtml(r)}
+                </div>
+              </div>
+              <span class="badge badge-${stCls}">${stTxt}</span>
+            </div>
+            <div class="history-meta-grid">
+              <span class="otp-box-src mono" ${srcOtp ? `data-copy-otp="${srcOtp}"` : ''}>${t('from_ph', { b: r.source_branch || '-' })}${srcOtp ? ` · OTP: ${srcOtp} 📋` : ''}</span>
+              <span class="otp-box-dest mono" ${destOtp ? `data-copy-otp="${destOtp}"` : ''}>${t('to_ph', { b: r.dest_branch })}${destOtp ? ` · OTP: ${destOtp} 📋` : ''}</span>
+              ${r.order_code ? `<span class="history-meta-pill mono">${t('order_num')}: <b>${r.order_code}</b></span>` : ''}
+              <span class="history-meta-pill">🕒 <b>${timeStr}</b></span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const listContainer = out.querySelector('.branch-lookup-results-list');
+      if (listContainer) {
+        listContainer.innerHTML = (casesHtml + reqsHtml) || `<div class="empty-state">${currentLang === 'en' ? 'No transfers in this direction.' : 'لا توجد تحويلات في هذا الاتجاه.'}</div>`;
+      }
+    };
+
+    const fromBoxLabel = mode === 'pharmacy' && myB
+      ? (currentLang === 'en' ? `📥 From #${targetB} → To You (#${myB})` : `📥 تحويلات من صيدلية #${targetB} ← إليك (#${myB})`)
+      : (currentLang === 'en' ? `📥 From #${targetB}` : `📥 تحويلات من صيدلية #${targetB}`);
+    const toBoxLabel = mode === 'pharmacy' && myB
+      ? (currentLang === 'en' ? `📤 From You (#${myB}) → To #${targetB}` : `📤 تحويلات منك (#${myB}) ← إلى صيدلية #${targetB}`)
+      : (currentLang === 'en' ? `📤 To #${targetB}` : `📤 تحويلات إلى صيدلية #${targetB}`);
+
+    out.innerHTML = `
+      <div class="ph-premium-report-card" style="margin-bottom:14px;">
+        <div class="ph-premium-report-head">
+          <div>
+            <strong style="font-size:1rem;">🏥 ${bInfo.t} (#${targetB})</strong>
+            <div class="muted mono" style="font-size:0.78rem;">${fromDate} → ${toDate}</div>
+          </div>
+          <div class="tabs lookup-dir-tabs" style="background:var(--surface);border:1px solid var(--border);">
+            <button type="button" class="tab-btn active" data-dir="ALL">${currentLang === 'en' ? `All (${fromCount + toCount})` : `الكل (${fromCount + toCount})`}</button>
+            <button type="button" class="tab-btn" data-dir="FROM">${fromBoxLabel} (${fromCount})</button>
+            <button type="button" class="tab-btn" data-dir="TO">${toBoxLabel} (${toCount})</button>
+          </div>
+        </div>
+      </div>
+      <div class="courier-items-list branch-lookup-results-list"></div>
+    `;
+    renderBranchResults('ALL');
+
+    out.querySelector('.lookup-dir-tabs')?.addEventListener('click', (e) => {
+      const dBtn = e.target.closest('[data-dir]');
+      if (!dBtn) return;
+      out.querySelectorAll('.lookup-dir-tabs [data-dir]').forEach((b) => b.classList.remove('active'));
+      dBtn.classList.add('active');
+      renderBranchResults(dBtn.dataset.dir);
+    });
+  }
+
   function wireOrderLookupTab(prefix, mode) {
     const inp = $(`${prefix}-order-lookup-input`);
     const btn = $(`${prefix}-order-lookup-btn`);
     const pasteBtn = $(`${prefix}-order-paste-btn`);
     const out = $(`${prefix}-order-lookup-result`);
+    const modesWrap = $(`${prefix}-lookup-modes`);
+    const fromEl = $(`${prefix}-lookup-from`);
+    const toEl = $(`${prefix}-lookup-to`);
     if (!inp || !btn || !out) return;
 
-    btn.addEventListener('click', () => runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode));
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const minIso = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+    if (fromEl) { fromEl.min = minIso; fromEl.max = todayIso; fromEl.value = minIso; }
+    if (toEl) { toEl.min = minIso; toEl.max = todayIso; toEl.value = todayIso; }
+
+    let activeLookupMode = 'drs';
+    if (modesWrap) {
+      modesWrap.addEventListener('click', (e) => {
+        const mBtn = e.target.closest('[data-lookup-mode]');
+        if (!mBtn) return;
+        modesWrap.querySelectorAll('[data-lookup-mode]').forEach((b) => b.classList.remove('active'));
+        mBtn.classList.add('active');
+        activeLookupMode = mBtn.dataset.lookupMode;
+        if (activeLookupMode === 'drs') inp.placeholder = currentLang === 'en' ? 'e.g. 10345649' : 'مثال: 10345649';
+        else if (activeLookupMode === 'item') inp.placeholder = currentLang === 'en' ? 'e.g. 105039' : 'مثال: 105039';
+        else inp.placeholder = currentLang === 'en' ? 'e.g. 443' : 'مثال: 443';
+      });
+    }
+
+    const executeLookup = () => {
+      const val = inp.value.trim();
+      const fDate = fromEl ? fromEl.value : minIso;
+      const tDate = toEl ? toEl.value : todayIso;
+      if (activeLookupMode === 'item') return runItemCodeLookup(val, fDate, tDate, out, mode);
+      if (activeLookupMode === 'branch') return runBranchTransferLookup(val, fDate, tDate, out, mode);
+      return runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode);
+    };
+
+    btn.addEventListener('click', executeLookup);
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode);
+        executeLookup();
       }
     });
     if (pasteBtn) {
@@ -2253,7 +3514,7 @@ if (document.readyState === 'loading') {
           const clip = (await navigator.clipboard.readText() || '').trim();
           if (!clip) return showToast('الحافظة فارغة');
           inp.value = clip;
-          runStandaloneOrderLookup(`${prefix}-order-lookup-input`, `${prefix}-order-lookup-result`, mode);
+          executeLookup();
         } catch (_) {
           showToast('اسمح للمتصفح بقراءة الحافظة أو الصق الرقم يدوياً');
         }
@@ -2477,7 +3738,8 @@ if (document.readyState === 'loading') {
     const branch = filterVal === 'ALL' ? (courierProfile?.assigned_branches?.[0] || '') : filterVal;
     const info = getBranchInfo(branch);
     const cases = allCases30d.filter((c) => String(c.dest_branch) === String(branch));
-    const pending = allRequests30d.filter((r) => String(r.dest_branch) === String(branch) && r.status !== 'fulfilled');
+    const pending = allRequests30d.filter((r) => String(r.dest_branch) === String(branch) && r.status !== 'fulfilled' && r.status !== 'not_found');
+    const notFound = allRequests30d.filter((r) => String(r.dest_branch) === String(branch) && r.status === 'not_found');
 
     let text = `📦 *تقرير تنقلات صيدلية #${branch} (${info.t})*\n`;
     text += `📅 ${new Date().toLocaleDateString('ar-EG')}\n`;
@@ -2495,6 +3757,10 @@ if (document.readyState === 'loading') {
       text += `لا توجد نواقص متبقية.\n`;
     } else {
       pending.forEach((p) => { text += `• ${p.item_name} (#${p.item_code}) — متبقي ${p.qty_requested - (p.qty_fulfilled || 0)}\n`; });
+    }
+    if (notFound.length > 0) {
+      text += `\n❌ *أصناف لم تتوفر / ناقص (${notFound.length}):*\n`;
+      notFound.forEach((p) => { text += `• ${p.item_name} (#${p.item_code})\n`; });
     }
 
     $('report-preview-text').value = text;
@@ -2553,12 +3819,33 @@ if (document.readyState === 'loading') {
     }
   }
 
+  function syncAlertsButtonState(forceActive = false) {
+    const btn = $('enable-alerts-btn');
+    const lbl = $('enable-alerts-label');
+    if (!btn) return;
+    const nPerm = 'Notification' in window ? Notification.permission : 'unsupported';
+    const savedOn = localStorage.getItem('mono_alerts_enabled') === '1';
+    btn.classList.remove('alerts-active', 'alerts-denied');
+    if (nPerm === 'granted' || (forceActive && nPerm !== 'denied') || (savedOn && nPerm !== 'denied')) {
+      btn.classList.add('alerts-active');
+      if (lbl) lbl.textContent = 'الإشعارات مفعّلة ✓';
+    } else if (nPerm === 'denied') {
+      btn.classList.add('alerts-denied');
+      if (lbl) lbl.textContent = 'الإشعارات محظورة';
+    } else {
+      if (lbl) lbl.textContent = 'تفعيل الإشعارات';
+    }
+  }
+
   if ($('enable-alerts-btn')) {
+    syncAlertsButtonState();
     $('enable-alerts-btn').addEventListener('click', async () => {
       await requestBrowserPermissions(true);
       playIncomingChime();
+      localStorage.setItem('mono_alerts_enabled', '1');
+      syncAlertsButtonState(true);
       const nStatus = 'Notification' in window ? Notification.permission : 'unsupported';
-      showToast(nStatus === 'granted' ? 'تم تفعيل الإشعارات والصوت والكاميرا بنجاح' : 'تم تفعيل الصوت والكاميرا (تأكد من السماح بالإشعارات في المتصفح)');
+      showToast(nStatus === 'granted' ? 'تم تفعيل الإشعارات والصوت والكاميرا بنجاح' : 'تم تفعيل التنبيهات الصوتية والكاميرا');
     });
   }
 
@@ -2606,6 +3893,7 @@ if (document.readyState === 'loading') {
       .subscribe();
   }
   initRealtimeSync();
+  applyLanguage();
 
   // Auto-resume existing session if logged in
   const savedPh = localStorage.getItem(LS_PHARMACY_SESSION);
@@ -2613,11 +3901,11 @@ if (document.readyState === 'loading') {
   if (savedPh) {
     const bObj = JSON.parse(savedPh);
     selectActivePharmacy(bObj);
-    updateTopbarSession(`صيدلية #${bObj.b}`);
+    updateTopbarSession(t('ph_badge', { b: bObj.b }));
     switchView('pharmacy');
   } else if (savedCr) {
     const cObj = JSON.parse(savedCr);
-    updateTopbarSession(`مندوب: ${cObj.courier_code}`);
+    updateTopbarSession(t('cr_badge', { c: cObj.courier_code }));
     switchView('courier');
   } else {
     refreshKPIs();
