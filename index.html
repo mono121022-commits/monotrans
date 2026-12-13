@@ -383,6 +383,9 @@
             </div>
           </div>
         </div>
+        <!-- Active Pharmacies Quick Boxes (Only pharmacies with requests) -->
+        <div id="courier-active-branches-strip" class="active-branches-strip hidden"></div>
+
         <!-- Pharmacies Summary Cards (Needs Today vs Not) -->
         <div id="courier-branches-grid" class="branches-grid"></div>
 
@@ -470,6 +473,23 @@
   </main>
 
   <!-- ==================== MODALS ==================== -->
+  <!-- Swipeable Item Gallery Modal (Mobile & Desktop) -->
+  <div id="swipe-gallery-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box swipe-modal-box">
+      <div class="modal-head" style="margin-bottom:8px;">
+        <strong id="swipe-modal-counter" class="mono">1 / 1</strong>
+        <button type="button" class="icon-btn" id="close-swipe-modal-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div class="swipe-stage" id="swipe-stage">
+        <button type="button" class="swipe-nav-btn prev" id="swipe-prev-btn" aria-label="السابق">‹</button>
+        <img id="swipe-main-img" src="" alt="صورة الصنف" />
+        <button type="button" class="swipe-nav-btn next" id="swipe-next-btn" aria-label="التالي">›</button>
+      </div>
+      <div id="swipe-info-card" class="swipe-info-card"></div>
+      <div id="swipe-thumbs-strip" class="swipe-thumbs-strip"></div>
+    </div>
+  </div>
+
   <!-- Zoom Image Modal -->
   <div id="zoom-modal" class="modal hidden" aria-hidden="true">
     <div class="modal-box zoom-box">

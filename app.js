@@ -2505,10 +2505,54 @@ if (document.readyState === 'loading') {
     }).join('');
     $('courier-branches-grid').innerHTML = cardsHtml || '<div class="empty-state">لا توجد صيدليات مطابقة للتصفية المحددة.</div>';
 
+    // Active-requests-only pharmacy quick boxes
+    const activeStrip = $('courier-active-branches-strip');
+    if (activeStrip) {
+      const branchesWithNeeds = assigned
+        .map((b) => ({
+          b,
+          cnt: allRequests30d.filter((r) => normBranch(r.dest_branch) === normBranch(b) && r.status !== 'fulfilled' && r.status !== 'not_found' && r.target_type !== 'pharmacy').length
+        }))
+        .filter((x) => x.cnt > 0);
+      if (branchesWithNeeds.length > 0) {
+        const curF = sel.value;
+        activeStrip.innerHTML = `
+          <span class="quick-jump-label">${currentLang === 'en' ? 'Pharmacies with Requests:' : 'صيدليات ليها طلبات:'}</span>
+          <button type="button" class="active-branch-chip ${curF === 'ALL' ? 'active' : ''}" data-active-pick="ALL">
+            <span>${currentLang === 'en' ? 'All' : 'الكل'}</span>
+          </button>
+          ${branchesWithNeeds.map((x) => `
+            <button type="button" class="active-branch-chip ${normBranch(curF) === normBranch(x.b) ? 'active' : ''}" data-active-pick="${x.b}">
+              <span class="mono">#${x.b}</span>
+              <span class="chip-cnt mono">${x.cnt}</span>
+            </button>
+          `).join('')}
+        `;
+        activeStrip.classList.remove('hidden');
+      } else {
+        activeStrip.classList.add('hidden');
+      }
+    }
+
     $('count-needs').textContent = needsCount;
     $('count-clear').textContent = clearCount;
     if (window.lucide) lucide.createIcons();
     renderCourierFilteredData();
+  }
+
+  if ($('courier-active-branches-strip')) {
+    $('courier-active-branches-strip').addEventListener('click', (e) => {
+      const chip = e.target.closest('[data-active-pick]');
+      if (!chip) return;
+      const b = chip.dataset.activePick;
+      $('courier-branch-filter').value = b;
+      $('courier-active-branches-strip').querySelectorAll('.active-branch-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+      renderCourierFilteredData();
+      if (b !== 'ALL') {
+        $('courier-items-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
 
   $('courier-branches-grid').addEventListener('click', (e) => {
@@ -2876,6 +2920,106 @@ if (document.readyState === 'loading') {
     renderCourierDashboard();
   });
 
+  // ==================== SWIPEABLE ITEM GALLERY MODAL ====================
+  let swipeItems = [];
+  let swipeIdx = 0;
+  let swipeMode = 'pharmacy';
+
+  function renderSwipeSlide() {
+    if (swipeItems.length === 0) return;
+    const r = swipeItems[swipeIdx];
+    const reqQty = Math.max(1, Number(r.qty_requested) || 1);
+    const fulQty = Math.max(0, Number(r.qty_fulfilled) || 0);
+    const isNotFound = r.status === 'not_found';
+    const isFull = r.status === 'fulfilled' || (r.status === 'prepared' && fulQty >= reqQty);
+    const stCls = isFull ? 'fulfilled' : (isNotFound ? 'not-found' : (r.status === 'prepared' ? 'prepared' : 'pending'));
+    const stTxt = isFull ? t('status_fulfilled') : (isNotFound ? t('status_not_found') : (r.status === 'prepared' ? (currentLang === 'en' ? 'Prepared' : 'تم التجهيز') : t('status_pending')));
+    const imgUrl = r.item_image || formatImgUrl(r.item_code);
+
+    $('swipe-modal-counter').textContent = `${swipeIdx + 1} / ${swipeItems.length}`;
+    $('swipe-main-img').src = imgUrl;
+    $('swipe-info-card').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;">
+        <div style="flex:1;min-width:160px;">${formatItemTitleHtml(r.item_code, r.item_name)}</div>
+        <span class="badge badge-${stCls}">${stTxt}</span>
+      </div>
+      ${buildQtyBoxesAndProgressHtml(r)}
+      <div class="history-meta-grid" style="margin-top:4px;">
+        <span class="history-meta-pill mono">${t('ph_badge', { b: r.dest_branch || '-' })}</span>
+        <span class="history-meta-pill mono">${t('code_lbl')}: <b>#${r.item_code}</b></span>
+        ${r.order_code ? `<span class="history-meta-pill mono">${r.order_code}</span>` : ''}
+      </div>
+      ${swipeMode === 'courier' && !isFull && !isNotFound ? `
+        <div style="display:flex;gap:8px;margin-top:4px;">
+          <button type="button" class="cr-quick-otp-btn" id="swipe-otp-action" style="flex:1;justify-content:center;">🔑 OTP</button>
+          <button type="button" class="btn-not-found-outline" id="swipe-nf-action" style="flex:1;justify-content:center;">${t('not_found_short')}</button>
+        </div>
+      ` : ''}
+    `;
+
+    $('swipe-thumbs-strip').innerHTML = swipeItems.map((it, idx) => `
+      <button type="button" class="swipe-thumb-card ${idx === swipeIdx ? 'active' : ''}" data-swipe-idx="${idx}">
+        <img src="${it.item_image || formatImgUrl(it.item_code)}" alt="${it.item_name}" />
+        <span class="swipe-thumb-qty mono">Qty: ${it.qty_requested || 1}</span>
+      </button>
+    `).join('');
+
+    const activeThumb = $('swipe-thumbs-strip').querySelector('.swipe-thumb-card.active');
+    activeThumb?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  }
+
+  function openSwipeGallery(items, startId, mode = 'pharmacy') {
+    if (!items || items.length === 0) return;
+    swipeItems = items;
+    swipeMode = mode;
+    const foundIdx = items.findIndex((x) => x.id === startId);
+    swipeIdx = foundIdx >= 0 ? foundIdx : 0;
+    renderSwipeSlide();
+    $('swipe-gallery-modal').classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
+  }
+
+  if ($('close-swipe-modal-btn')) {
+    $('close-swipe-modal-btn').addEventListener('click', () => $('swipe-gallery-modal').classList.add('hidden'));
+  }
+  if ($('swipe-gallery-modal')) {
+    $('swipe-gallery-modal').addEventListener('click', async (e) => {
+      if (e.target === $('swipe-gallery-modal')) return $('swipe-gallery-modal').classList.add('hidden');
+      const th = e.target.closest('[data-swipe-idx]');
+      if (th) { swipeIdx = Number(th.dataset.swipeIdx); renderSwipeSlide(); return; }
+      if (e.target.closest('#swipe-otp-action')) {
+        const cur = swipeItems[swipeIdx];
+        $('swipe-gallery-modal').classList.add('hidden');
+        if (cur) openOtpModalForSelection(cur.id);
+        return;
+      }
+      if (e.target.closest('#swipe-nf-action')) {
+        const cur = swipeItems[swipeIdx];
+        if (!cur) return;
+        const btn = document.querySelector(`#courier-items-list .cr-not-found-btn[data-not-found="${CSS.escape(cur.id)}"]`);
+        $('swipe-gallery-modal').classList.add('hidden');
+        if (btn) btn.click();
+      }
+    });
+  }
+  if ($('swipe-prev-btn')) $('swipe-prev-btn').addEventListener('click', () => { swipeIdx = (swipeIdx - 1 + swipeItems.length) % swipeItems.length; renderSwipeSlide(); });
+  if ($('swipe-next-btn')) $('swipe-next-btn').addEventListener('click', () => { swipeIdx = (swipeIdx + 1) % swipeItems.length; renderSwipeSlide(); });
+
+  // Touch swipe left/right on swipe-stage
+  let swipeTouchX = 0;
+  if ($('swipe-stage')) {
+    $('swipe-stage').addEventListener('touchstart', (e) => { swipeTouchX = e.changedTouches[0].clientX; }, { passive: true });
+    $('swipe-stage').addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - swipeTouchX;
+      if (Math.abs(dx) > 40 && swipeItems.length > 1) {
+        swipeIdx = dx > 0
+          ? (swipeIdx - 1 + swipeItems.length) % swipeItems.length
+          : (swipeIdx + 1) % swipeItems.length;
+        renderSwipeSlide();
+      }
+    }, { passive: true });
+  }
+
   document.addEventListener('click', (e) => {
     const copyOtpEl = e.target.closest('[data-copy-otp]');
     if (copyOtpEl) {
@@ -2896,8 +3040,22 @@ if (document.readyState === 'loading') {
       }
       return;
     }
-    const zoomEl = e.target.closest('#courier-items-list [data-zoom-src], #ph-history-list [data-zoom-src]');
-    if (zoomEl) openZoomModal(zoomEl.dataset.zoomSrc, zoomEl.dataset.zoomTitle, zoomEl.dataset.zoomMeta);
+    const zoomCr = e.target.closest('#courier-items-list [data-zoom-src]');
+    if (zoomCr) {
+      const card = zoomCr.closest('[data-item-card-id]');
+      const visibleIds = [...document.querySelectorAll('#courier-items-list [data-item-card-id]')].map((el) => el.dataset.itemCardId);
+      const list = visibleIds.map((id) => allRequests30d.find((r) => r.id === id)).filter(Boolean);
+      if (list.length > 0) return openSwipeGallery(list, card?.dataset.itemCardId, 'courier');
+      return openZoomModal(zoomCr.dataset.zoomSrc, zoomCr.dataset.zoomTitle, zoomCr.dataset.zoomMeta);
+    }
+    const zoomPh = e.target.closest('#ph-history-list [data-zoom-src]');
+    if (zoomPh) {
+      const card = zoomPh.closest('[data-item-card-id]');
+      const visibleIds = [...document.querySelectorAll('#ph-history-list [data-item-card-id]')].map((el) => el.dataset.itemCardId);
+      const list = visibleIds.map((id) => allRequests30d.find((r) => r.id === id)).filter(Boolean);
+      if (list.length > 0) return openSwipeGallery(list, card?.dataset.itemCardId, 'pharmacy');
+      return openZoomModal(zoomPh.dataset.zoomSrc, zoomPh.dataset.zoomTitle, zoomPh.dataset.zoomMeta);
+    }
   });
 
   $('courier-items-list').addEventListener('change', (e) => {

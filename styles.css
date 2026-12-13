@@ -1315,3 +1315,227 @@ body.dark .route-pill-both {
   color: var(--ink);
   width: auto;
 }
+
+
+/* ==================== ACTIVE PHARMACIES STRIP (COURIER) ==================== */
+.active-branches-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1.5px solid rgba(217, 78, 40, 0.35);
+}
+.active-branch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  color: var(--ink);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.active-branch-chip:hover { border-color: var(--accent); }
+.active-branch-chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(217, 78, 40, 0.28);
+}
+.active-branch-chip .chip-cnt {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(217, 78, 40, 0.15);
+  color: var(--accent);
+  font-size: 0.75rem;
+}
+.active-branch-chip.active .chip-cnt {
+  background: rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+/* ==================== SWIPEABLE ITEM GALLERY MODAL ==================== */
+.swipe-modal-box {
+  width: min(96vw, 560px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.swipe-stage {
+  position: relative;
+  height: 270px;
+  background: #fff;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: pan-y;
+}
+.swipe-stage img {
+  max-width: 84%;
+  max-height: 245px;
+  object-fit: contain;
+  user-select: none;
+}
+.swipe-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(24, 24, 27, 0.72);
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  z-index: 5;
+}
+.swipe-nav-btn.prev { left: 10px; }
+.swipe-nav-btn.next { right: 10px; }
+
+.swipe-info-card {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.swipe-thumbs-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 2px;
+}
+.swipe-thumb-card {
+  flex-shrink: 0;
+  width: 78px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-family: inherit;
+  color: var(--ink);
+}
+.swipe-thumb-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(217, 78, 40, 0.25);
+}
+.swipe-thumb-card img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 8px;
+}
+.swipe-thumb-qty {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #0F172A;
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+/* ==================== MOBILE RESPONSIVE FIXES (<= 768px) ==================== */
+@media (max-width: 768px) {
+  .topbar {
+    position: static !important;
+  }
+  .topbar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .brand-svg { width: 42px; }
+  .brand-meta span { display: none; }
+  .brand-meta strong { font-size: 0.88rem; }
+  .pill-btn, .icon-btn { padding: 6px 10px; font-size: 0.78rem; }
+
+  .topbar-subbar { padding: 6px 0; }
+  .topbar-subbar-inner { padding: 0 10px; }
+  .header-role-bar { gap: 8px; }
+  .header-info-group { min-width: 100%; }
+  .header-title-row strong { font-size: 0.88rem; }
+  .header-addr-text { font-size: 0.72rem; }
+  .header-controls-group { width: 100%; gap: 6px; }
+  .header-tabs {
+    width: 100%;
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 3px;
+  }
+  .header-tabs .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 7px 11px;
+    font-size: 0.78rem;
+  }
+  .head-actions { width: 100%; justify-content: space-between; }
+
+  .container { padding: 12px 10px 70px; }
+  .panel { padding: 12px; border-radius: 16px; margin-bottom: 12px; }
+
+  /* Center product image on mobile item cards */
+  .history-card-main {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    width: 100%;
+  }
+  .history-card-main img {
+    width: 84px;
+    height: 84px;
+  }
+  .history-card-main .item-row-info {
+    width: 100%;
+  }
+  .history-card-main .qty-pills-row {
+    justify-content: center;
+  }
+  .item-row {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .item-row img {
+    width: 82px;
+    height: 82px;
+  }
+  .item-row-info {
+    width: 100%;
+    min-width: 0;
+  }
+  .item-row-info .qty-pills-row {
+    justify-content: center;
+  }
+  .floating-otp-btn {
+    right: 10px;
+    bottom: 74px;
+    padding: 9px 13px;
+    font-size: 0.84rem;
+  }
+  .swipe-stage { height: 220px; }
+  .swipe-stage img { max-height: 200px; }
+}
