@@ -519,14 +519,20 @@
     <div class="modal-box swipe-modal-box">
       <div class="modal-head" style="margin-bottom:8px;">
         <strong id="swipe-modal-counter" class="mono">1 / 1</strong>
-        <button type="button" class="icon-btn" id="close-swipe-modal-btn"><i data-lucide="x"></i></button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="btn-outline" id="swipe-zoom-out" style="padding:4px 9px;font-size:0.82rem;" title="تصغير">➖</button>
+          <span id="swipe-zoom-pct" class="mono" style="font-size:0.78rem;font-weight:800;min-width:42px;text-align:center;">100%</span>
+          <button type="button" class="btn-outline" id="swipe-zoom-in" style="padding:4px 9px;font-size:0.82rem;" title="تكبير">➕</button>
+          <button type="button" class="icon-btn" id="close-swipe-modal-btn"><i data-lucide="x"></i></button>
+        </div>
       </div>
       <div class="swipe-stage" id="swipe-stage">
         <button type="button" class="swipe-nav-btn prev" id="swipe-prev-btn" aria-label="السابق">‹</button>
         <img id="swipe-main-img" src="" alt="صورة الصنف" />
+        <div id="swipe-qty-overlay" class="swipe-qty-overlay mono">Qty: 1</div>
         <button type="button" class="swipe-nav-btn next" id="swipe-next-btn" aria-label="التالي">›</button>
       </div>
-      <div id="swipe-info-card" class="swipe-info-card"></div>
+      <div id="swipe-info-card" class="swipe-info-mini"></div>
       <div id="swipe-thumbs-strip" class="swipe-thumbs-strip"></div>
     </div>
   </div>

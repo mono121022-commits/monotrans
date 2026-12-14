@@ -468,6 +468,61 @@ body {
   font-size: 0.78rem;
   font-weight: 800;
 }
+
+/* Full-Image Swipe & Zoom Modal */
+.swipe-modal-box {
+  width: 94vw !important;
+  max-width: 720px !important;
+  height: 88vh !important;
+  max-height: 88vh !important;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 16px !important;
+}
+.swipe-modal-box .swipe-stage {
+  flex: 1;
+  min-height: 0;
+  height: auto !important;
+  position: relative;
+  overflow: hidden;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swipe-modal-box #swipe-main-img {
+  max-width: 92%;
+  max-height: 92%;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+  cursor: zoom-in;
+}
+.swipe-qty-overlay {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  background: rgba(15, 23, 42, 0.9);
+  color: #FFFFFF;
+  padding: 6px 20px;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 1rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+.swipe-info-mini {
+  text-align: center;
+  padding: 6px 8px 2px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .action-icon-btn {
   display: inline-flex;
   align-items: center;
