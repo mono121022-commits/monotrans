@@ -13,6 +13,19 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Domain-Specific Split-Curtain Intro -->
+  <div id="transfersCurtain" aria-hidden="true">
+    <div class="tc-half tc-left"></div>
+    <div class="tc-half tc-right"></div>
+    <div class="tc-center">
+      <svg width="160" height="44" viewBox="0 0 160 44" fill="none">
+        <circle cx="20" cy="22" r="8" fill="#10B981" fill-opacity="0.25" stroke="#34D399" stroke-width="2"/>
+        <path class="tc-route-path" d="M28 22 C56 6, 104 38, 132 22" stroke="#34D399" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="140" cy="22" r="8" fill="#10B981" stroke="#A7F3D0" stroke-width="2"/>
+      </svg>
+      <strong style="font-size:1.05rem;letter-spacing:0.02em;">MONO TRANSFERS • 969 BRANCHES</strong>
+    </div>
+  </div>
   <!-- MONO TRANSFERS — Mohamed Kholeif Motion Intro -->
   <div id="monoIntroOverlay" aria-hidden="true">
     <div class="mono-bg-grid" id="monoBgGrid"></div>
@@ -624,20 +637,180 @@
   <div id="report-modal" class="modal hidden" aria-hidden="true">
     <div class="modal-box">
       <div class="modal-head">
-        <strong>تقرير الصيدلية — الحالات والأصناف المتبقية</strong>
+        <strong id="report-modal-title">تقرير الصيدلية — الحالات والأصناف المتبقية</strong>
         <button type="button" class="icon-btn" id="close-report-btn"><i data-lucide="x"></i></button>
       </div>
-      <textarea id="report-preview-text" rows="11" readonly></textarea>
-      <div class="modal-actions-row">
+      <div id="ph-report-status-bar" class="report-status-pills hidden">
+        <button type="button" class="report-status-pill active" data-rstatus="all">الكل</button>
+        <button type="button" class="report-status-pill" data-rstatus="pending">قيد الانتظار / نواقص</button>
+        <button type="button" class="report-status-pill" data-rstatus="fulfilled">المكتملة والمحضّرة</button>
+        <button type="button" class="report-status-pill" data-rstatus="not_found">لم تتوفر</button>
+      </div>
+      <textarea id="report-preview-text" rows="8" readonly></textarea>
+      <div id="report-img-preview-wrap" class="report-img-preview-wrap hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+          <span style="font-size:0.78rem;font-weight:700;color:var(--ink-muted);">🖼️ صورة الأصناف الجاهزة للمشاركة مع الواتساب</span>
+          <span id="report-img-status" class="mono" style="font-size:0.72rem;color:var(--emerald);"></span>
+        </div>
+        <img id="report-collage-img" alt="صورة ملخص المنتجات" />
+      </div>
+      <div class="modal-actions-row" style="flex-wrap:wrap;">
         <button type="button" class="btn-outline" id="copy-report-btn">
           <i data-lucide="copy"></i>
-          <span>نسخ التقرير</span>
+          <span>نسخ النص</span>
+        </button>
+        <button type="button" class="btn-outline hidden" id="copy-report-img-btn">
+          <i data-lucide="image"></i>
+          <span>نسخ الصورة</span>
+        </button>
+        <button type="button" class="btn-outline hidden" id="download-report-img-btn">
+          <i data-lucide="download"></i>
+          <span>تحميل الصورة</span>
+        </button>
+        <button type="button" class="btn-primary hidden" id="share-report-combo-btn" style="background:#0F766E;">
+          <i data-lucide="share-2"></i>
+          <span>مشاركة صورة + نص</span>
         </button>
         <a id="whatsapp-report-link" href="#" target="_blank" rel="noopener" class="btn-whatsapp">
           <i data-lucide="message-circle"></i>
-          <span>إرسال واتساب للصيدلية</span>
+          <span>إرسال واتساب</span>
         </a>
       </div>
+    </div>
+  </div>
+
+  <!-- Add Item to Existing/New Order Modal -->
+  <div id="add-item-order-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong id="aio-modal-title">إضافة صنف للطلب</strong>
+        <button type="button" class="icon-btn" id="close-aio-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:4px;">الطلب المستهدف</label>
+          <select id="aio-order-select" class="input" style="width:100%;"></select>
+        </div>
+        <div id="aio-target-branch-wrap" class="hidden">
+          <label style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:4px;">رقم الصيدلية المحوّل إليها</label>
+          <input id="aio-target-branch" type="text" class="input mono" placeholder="مثال: 1" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.82rem;font-weight:700;margin-bottom:4px;">ابحث عن الصنف (الاسم أو الكود السداسي)</label>
+          <input id="aio-item-search" type="search" class="input" placeholder="اكتب اسم الدواء أو الكود..." style="width:100%;" autocomplete="off" />
+          <div id="aio-search-results" style="max-height:180px;overflow-y:auto;margin-top:6px;display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+        <div id="aio-selected-box" class="hidden" style="padding:10px;border-radius:12px;border:1px solid var(--emerald);background:rgba(16,185,129,0.08);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img id="aio-sel-img" src="" alt="" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:#fff;" />
+            <div>
+              <strong id="aio-sel-name" style="display:block;font-size:0.86rem;"></strong>
+              <span id="aio-sel-code" class="mono muted" style="font-size:0.75rem;"></span>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <label style="font-size:0.78rem;font-weight:700;">الكمية:</label>
+            <input id="aio-qty" type="number" min="1" value="1" class="input mono" style="width:68px;text-align:center;" />
+          </div>
+        </div>
+        <button type="button" id="aio-save-btn" class="btn-primary" style="width:100%;justify-content:center;" disabled>
+          <span>إضافة الصنف وإرسال التحديث</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Viewport Check Stock Modal -->
+  <div id="stock-check-modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-box stock-modal-full">
+      <div class="stock-unified-top">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;max-width:260px;">
+          <img id="sc-item-img" src="" alt="" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border);padding:2px;flex-shrink:0;" />
+          <div style="min-width:0;">
+            <strong id="sc-item-name" style="display:block;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">فحص المخزون</strong>
+            <span id="sc-item-code" class="mono muted" style="font-size:0.72rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
+          </div>
+        </div>
+        <div class="stock-scope-pills" id="sc-scope-pills">
+          <button type="button" class="report-status-pill active" data-scope="gov">المحافظة</button>
+          <button type="button" class="report-status-pill" data-scope="city">المدينة</button>
+          <button type="button" class="report-status-pill" data-scope="all">الكل</button>
+        </div>
+        <select id="sc-city-select" class="input" style="max-width:155px;padding:5px 8px;font-size:0.78rem;"></select>
+        <input id="sc-search-input" type="search" class="input" placeholder="بحث برقم الصيدلية أو الحي..." style="flex:1;min-width:150px;padding:6px 10px;font-size:0.8rem;" />
+        <button type="button" class="icon-btn" id="close-stock-modal-btn" title="إغلاق"><i data-lucide="x"></i></button>
+      </div>
+
+      <div id="sc-progress-wrap" style="display:flex;align-items:center;gap:10px;padding:2px 0;">
+        <span id="sc-progress-label" class="muted" style="font-size:0.78rem;font-weight:700;white-space:nowrap;">جاري فحص المخزون...</span>
+        <span id="sc-own-branch-stock" class="mono" style="font-size:0.76rem;font-weight:800;padding:2px 9px;border-radius:999px;background:#FEF3C7;color:#92400E;white-space:nowrap;"></span>
+        <button type="button" id="sc-force-refresh-btn" class="btn-outline" style="padding:2px 8px;font-size:0.72rem;display:none;" title="تحديث المخزون الآن">🔄 تحديث</button>
+        <div style="flex:1;height:6px;background:var(--border);border-radius:999px;overflow:hidden;">
+          <div id="sc-progress-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#10B981,#059669);transition:width 0.2s;"></div>
+        </div>
+        <span id="sc-progress-pct" class="mono" style="font-size:0.76rem;font-weight:800;color:var(--emerald);">0%</span>
+      </div>
+
+      <div id="sc-results-list" class="stock-table-wrap"></div>
+
+      <div class="stock-modal-footer">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+          <span style="font-size:0.82rem;font-weight:700;">الصيدليات المختارة:</span>
+          <span id="sc-selected-preview" class="mono ph-branch-pill-highlight" style="padding:4px 10px;border-radius:999px;font-size:0.8rem;">لم يتم الاختيار بعد</span>
+        </div>
+        <button type="button" id="sc-apply-btn" class="btn-primary" disabled>
+          <span>اعتماد الصيدليات للطلب</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CSS-Art Custom Confirmation Modal -->
+  <div id="mono-confirm-modal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box css-art-confirm-box">
+      <div class="css-art-emblem" aria-hidden="true">
+        <div class="css-art-ring r1"></div>
+        <div class="css-art-ring r2"></div>
+        <div class="css-art-trash">
+          <div class="trash-lid"><span></span></div>
+          <div class="trash-can"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <h3 id="mc-title" style="margin:6px 0 6px;font-size:1.1rem;font-weight:900;">تأكيد الإجراء</h3>
+      <p id="mc-msg" class="muted" style="margin:0 0 20px;font-size:0.9rem;line-height:1.6;"></p>
+      <div style="display:flex;gap:10px;width:100%;">
+        <button type="button" id="mc-cancel-btn" class="btn-outline" style="flex:1;justify-content:center;">تراجع</button>
+        <button type="button" id="mc-ok-btn" class="btn-primary" style="flex:1;justify-content:center;background:linear-gradient(135deg,#DC2626,#B91C1C);">نعم، تأكيد الحذف</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Case / OTP & Branches Modal -->
+  <div id="edit-case-modal" class="modal hidden" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <strong>تعديل بيانات الكيس والـ OTP</strong>
+        <button type="button" class="icon-btn" id="close-ec-btn"><i data-lucide="x"></i></button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
+        <div>
+          <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">من صيدلية #</label>
+          <input id="ec-src-branch" type="text" class="input mono" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">إلى صيدلية #</label>
+          <input id="ec-dest-branch" type="text" class="input mono" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">OTP المصدر</label>
+          <input id="ec-src-otp" type="text" class="input mono" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.78rem;font-weight:700;margin-bottom:4px;">OTP الاستلام</label>
+          <input id="ec-dest-otp" type="text" class="input mono" style="width:100%;" />
+        </div>
+      </div>
+      <button type="button" id="ec-save-btn" class="btn-primary" style="width:100%;justify-content:center;">حفظ التعديلات</button>
     </div>
   </div>
 
@@ -655,6 +828,7 @@
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="data/pharmacies.js"></script>
+  <script src="anti-debug.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
