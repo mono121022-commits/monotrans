@@ -142,6 +142,7 @@ if (document.readyState === 'loading') {
       tab_new_req: 'طلب جديد',
       tab_incoming: 'طلبات مطلوبة مني',
       tab_order_lookup: 'فحص برقم الأوردر',
+      tab_returns: 'Returns',
       tab_history: 'السجل (30 يوم)',
       tab_cr_main: 'المتابعة والأكياس',
       courier_sub: 'إدارة الصيدليات المخصصة، الاحتياجات اليومية، الأكياس والتقارير',
@@ -221,6 +222,7 @@ if (document.readyState === 'loading') {
       tab_new_req: 'New Request',
       tab_incoming: 'Incoming Requests',
       tab_order_lookup: 'Order Lookup',
+      tab_returns: 'Returns',
       tab_history: 'History (30d)',
       tab_cr_main: 'Tracking & Cases',
       courier_sub: 'Manage assigned pharmacies, daily needs, cases & reports',
@@ -4570,6 +4572,197 @@ if (document.readyState === 'loading') {
   }
   wireOrderLookupTab('ph', 'pharmacy');
   wireOrderLookupTab('cr', 'courier');
+
+  // ==================== RETURNS LOOKUP (PHARMACY & COURIER) ====================
+  function extractReturnParams(rawInput, rawStoreCode) {
+    const str = String(rawInput || '').trim();
+    let poId = '';
+    let storeCode = String(rawStoreCode || '').trim();
+
+    if (/poId=/i.test(str)) {
+      const mPo = str.match(/poId=(\d+)/i);
+      if (mPo) poId = mPo[1];
+      const mStore = str.match(/storeCode=([A-Za-z0-9_-]+)/i);
+      if (mStore && !storeCode) storeCode = mStore[1];
+    } else {
+      const digits = str.replace(/\D/g, '');
+      if (digits) poId = digits;
+    }
+
+    if (storeCode) {
+      if (/^\d+$/.test(storeCode)) {
+        storeCode = `P${storeCode.padStart(3, '0')}`;
+      } else {
+        storeCode = storeCode.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase();
+      }
+    }
+    return { poId, storeCode };
+  }
+
+  function parseDrsReturnHtml(html, poId, storeCode) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const h2Text = (doc.querySelector('h2')?.textContent || '').trim();
+    const docNoMatch = h2Text.match(/#\s*(\d+)/);
+    const docNo = docNoMatch ? docNoMatch[1] : poId;
+
+    const cells = Array.from(doc.querySelectorAll('table td')).map((td) =>
+      td.innerHTML.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    );
+    const cellLines = Array.from(doc.querySelectorAll('table td')).map((td) =>
+      td.innerHTML.replace(/<br\s*\/?>/gi, ' | ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
+    );
+
+    let poNumber = '';
+    let returnType = '';
+    let printDate = '';
+    let fromStore = storeCode || '';
+    let toLocation = '';
+    let numBoxes = '';
+
+    cells.forEach((txt, idx) => {
+      if (/^PO NUMBER/i.test(txt)) {
+        const m = txt.match(/#\s*([A-Za-z0-9_-]+)/);
+        if (m) poNumber = m[1];
+      } else if (/^PRINT DATE AND TIME:/i.test(txt)) {
+        printDate = txt.replace(/^PRINT DATE AND TIME:\s*/i, '').trim();
+      } else if (/^FROM:/i.test(txt)) {
+        const val = txt.replace(/^FROM:\s*/i, '').trim();
+        if (val) fromStore = val;
+      } else if (/^TO:/i.test(txt)) {
+        toLocation = txt.replace(/^TO:\s*/i, '').trim();
+      } else if (/^NUM OF BOXES:/i.test(txt)) {
+        numBoxes = txt.replace(/^NUM OF BOXES:\s*/i, '').trim();
+      } else if (/Return Po|ZEUB|Expired|Damaged|Short/i.test(txt) && !returnType) {
+        returnType = cellLines[idx] || txt;
+      }
+    });
+
+    const qs = fromStore ? `poId=${docNo}&storeCode=${encodeURIComponent(fromStore)}` : `poId=${docNo}`;
+    return {
+      docNo,
+      poNumber,
+      returnType,
+      printDate,
+      fromStore,
+      toLocation,
+      numBoxes,
+      sourceUrl: `https://webservices.al-dawaa.com/drs/pdf.return.php?${qs}`,
+      valid: Boolean(docNo && (poNumber || toLocation || printDate || returnType))
+    };
+  }
+
+  async function fetchDrsReturnData(poId, storeCode) {
+    if (!poId) { showToast('أدخل رقم طلب المرتجع صحيحاً'); return null; }
+    const qs = storeCode ? `poId=${poId}&storeCode=${encodeURIComponent(storeCode)}` : `poId=${poId}`;
+    const directUrl = `https://webservices.al-dawaa.com/drs/pdf.return.php?${qs}`;
+
+    const endpoints = [];
+    if (location.protocol.startsWith('http')) {
+      endpoints.push(`/api/drs-return?${qs}`);
+    }
+    endpoints.push(`https://monotrans.vercel.app/api/drs-return?${qs}`);
+    endpoints.push(`https://corsproxy.io/?${encodeURIComponent(directUrl)}`);
+    endpoints.push(directUrl);
+
+    let html = '';
+    for (const ep of endpoints) {
+      try {
+        const r = await fetch(ep);
+        if (r.ok) {
+          const txt = await r.text();
+          if (txt && /DRS RETURN DOCUMENT/i.test(txt)) {
+            html = txt;
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+
+    if (!html) {
+      showToast('تعذر سحب بيانات المرتجع — تأكد من الرقم أو اتصالك بالإنترنت');
+      return null;
+    }
+    return parseDrsReturnHtml(html, poId, storeCode);
+  }
+
+  async function runReturnLookup(prefix) {
+    const poInp = $(`${prefix}-return-poid-input`);
+    const storeInp = $(`${prefix}-return-store-input`);
+    const out = $(`${prefix}-return-lookup-result`);
+    if (!poInp || !out) return;
+
+    const { poId, storeCode } = extractReturnParams(poInp.value, storeInp ? storeInp.value : '');
+    if (!poId) return showToast('أدخل رقم المرتجع (مثال: 2003867)');
+    if (storeInp && storeCode && !storeInp.value.trim()) storeInp.value = storeCode;
+
+    out.innerHTML = `<div class="empty-state">جاري سحب بيانات المرتجع #${escHtml(poId)}...</div>`;
+    const data = await fetchDrsReturnData(poId, storeCode);
+    if (!data || !data.valid) {
+      out.innerHTML = `<div class="empty-state">لم يتم العثور على بيانات للمرتجع #${escHtml(poId)}.</div>`;
+      return;
+    }
+
+    const fromInfo = data.fromStore ? getBranchInfo(data.fromStore) : null;
+    const fromLabel = data.fromStore
+      ? `#${escHtml(data.fromStore)}${fromInfo && fromInfo.c ? ` (${escHtml(fromInfo.c || fromInfo.t)})` : ''}`
+      : '-';
+
+    out.innerHTML = `
+      <div class="ph-premium-report-card" dir="ltr" style="text-align:left;">
+        <div class="ph-premium-report-head">
+          <div>
+            <strong class="mono" style="font-size:1.05rem;">DRS RETURN #${escHtml(data.docNo)}</strong>
+            ${data.poNumber ? `<div class="muted mono" style="font-size:0.82rem;">PO NUMBER: #${escHtml(data.poNumber)}</div>` : ''}
+          </div>
+          <a href="${escHtml(data.sourceUrl)}" target="_blank" rel="noopener" class="btn-primary" style="text-decoration:none;">
+            <span>${currentLang === 'en' ? 'Open Return Doc' : 'فتح مستند المرتجع'}</span>
+          </a>
+        </div>
+        ${data.returnType ? `<div style="margin:10px 0;padding:8px 12px;border-radius:10px;background:var(--surface-2,rgba(255,255,255,0.04));border:1px solid var(--border);font-weight:600;">${escHtml(data.returnType)}</div>` : ''}
+        <div class="history-meta-grid" style="border-top:1px dashed var(--border);padding-top:10px;">
+          <span class="otp-box-src mono">FROM: ${fromLabel}</span>
+          <span class="otp-box-dest mono">TO: ${escHtml(data.toLocation || '-')}</span>
+          ${data.numBoxes ? `<span class="history-meta-pill mono">BOXES: <b>${escHtml(data.numBoxes)}</b></span>` : ''}
+          ${data.printDate ? `<span class="history-meta-pill mono">DATE: <b>${escHtml(data.printDate)}</b></span>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function wireReturnLookupTab(prefix) {
+    const poInp = $(`${prefix}-return-poid-input`);
+    const storeInp = $(`${prefix}-return-store-input`);
+    const btn = $(`${prefix}-return-lookup-btn`);
+    const pasteBtn = $(`${prefix}-return-paste-btn`);
+    if (!poInp || !btn) return;
+
+    const execute = () => runReturnLookup(prefix);
+    btn.addEventListener('click', execute);
+    poInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); execute(); }
+    });
+    if (storeInp) {
+      storeInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); execute(); }
+      });
+    }
+    if (pasteBtn) {
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          const clip = (await navigator.clipboard.readText() || '').trim();
+          if (!clip) return showToast('الحافظة فارغة');
+          const parsed = extractReturnParams(clip, '');
+          poInp.value = parsed.poId || clip;
+          if (storeInp && parsed.storeCode) storeInp.value = parsed.storeCode;
+          execute();
+        } catch (_) {
+          showToast('اسمح للمتصفح بقراءة الحافظة أو الصق الرقم يدوياً');
+        }
+      });
+    }
+  }
+  wireReturnLookupTab('ph');
+  wireReturnLookupTab('cr');
 
   function parseSmsAndFetch(txtInput) {
     const txt = String(txtInput !== undefined ? txtInput : $('drs-sms-input').value);

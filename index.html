@@ -100,6 +100,7 @@
               <button type="button" class="tab-btn" data-ph-tab="request" data-i18n="tab_new_req">طلب جديد</button>
               <button type="button" class="tab-btn" data-ph-tab="incoming"><span data-i18n="tab_incoming">طلبات مطلوبة مني</span> <span id="ph-incoming-badge" class="badge badge-pending hidden">0</span></button>
               <button type="button" class="tab-btn" data-ph-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
+              <button type="button" class="tab-btn" data-ph-tab="returns" data-i18n="tab_returns">Returns</button>
             </div>
             <div class="head-actions" style="gap:6px;">
               <button type="button" class="icon-btn icon-btn-lg" id="enable-alerts-btn" title="تفعيل الإشعارات" aria-label="تفعيل الإشعارات">
@@ -124,6 +125,7 @@
             <div class="tabs header-tabs">
               <button type="button" class="tab-btn active" data-cr-tab="main" data-i18n="tab_cr_main">المتابعة والأكياس</button>
               <button type="button" class="tab-btn" data-cr-tab="order-lookup" data-i18n="tab_order_lookup">فحص برقم الأوردر</button>
+              <button type="button" class="tab-btn" data-cr-tab="returns" data-i18n="tab_returns">Returns</button>
             </div>
             <div class="head-actions" style="gap:6px;">
               <button type="button" class="icon-btn icon-btn-lg" id="manage-branches-btn" title="تعديل صيدلياتي" aria-label="تعديل صيدلياتي" style="display:none;">
@@ -332,6 +334,39 @@
         </div>
       </div>
 
+      <!-- Tab: Returns Lookup (Pharmacy) -->
+      <div id="ph-tab-returns" class="ph-tab-pane">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h3>فحص المرتجعات — Returns</h3>
+              <p class="muted">أدخل رقم طلب المرتجع (PO ID) وكود الصيدلية (اختياري مثل P066) أو الصق رابط المرتجع كاملاً</p>
+            </div>
+          </div>
+          <div class="med-search-bar" style="margin-top:10px;flex-wrap:wrap;">
+            <div class="search-input-wrap" style="flex:2;min-width:200px;">
+              <i data-lucide="rotate-ccw"></i>
+              <input id="ph-return-poid-input" type="text" dir="ltr" placeholder="رقم المرتجع أو الرابط — مثال: 2003867" />
+            </div>
+            <div class="search-input-wrap" style="flex:1;min-width:150px;max-width:210px;">
+              <i data-lucide="store"></i>
+              <input id="ph-return-store-input" type="text" dir="ltr" placeholder="كود الصيدلية (اختياري) P066" />
+            </div>
+            <button type="button" class="btn-dark" id="ph-return-paste-btn">
+              <i data-lucide="clipboard-paste"></i>
+              <span>لصق</span>
+            </button>
+            <button type="button" class="btn-primary" id="ph-return-lookup-btn">
+              <i data-lucide="search"></i>
+              <span>فحص المرتجع</span>
+            </button>
+          </div>
+          <div id="ph-return-lookup-result" style="margin-top:16px;">
+            <div class="empty-state">أدخل رقم طلب المرتجع واضغط «فحص المرتجع» لعرض التفاصيل.</div>
+          </div>
+        </div>
+      </div>
+
       <!-- Tab: 30-Day History -->
       <div id="ph-tab-history" class="ph-tab-pane active">
         <div class="panel">
@@ -475,6 +510,39 @@
             </div>
             <div id="cr-order-lookup-result" style="margin-top:16px;">
               <div class="empty-state">اختر نوع البحث وأدخل الرقم واضغط «فحص» لعرض التفاصيل.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Returns Lookup (Courier) -->
+        <div id="cr-tab-returns" class="cr-tab-pane hidden">
+          <div class="panel">
+            <div class="panel-head">
+              <div>
+                <h3>فحص المرتجعات — Returns</h3>
+                <p class="muted">أدخل رقم طلب المرتجع (PO ID) وكود الصيدلية (اختياري مثل P066) أو الصق رابط المرتجع كاملاً</p>
+              </div>
+            </div>
+            <div class="med-search-bar" style="margin-top:10px;flex-wrap:wrap;">
+              <div class="search-input-wrap" style="flex:2;min-width:200px;">
+                <i data-lucide="rotate-ccw"></i>
+                <input id="cr-return-poid-input" type="text" dir="ltr" placeholder="رقم المرتجع أو الرابط — مثال: 2003867" />
+              </div>
+              <div class="search-input-wrap" style="flex:1;min-width:150px;max-width:210px;">
+                <i data-lucide="store"></i>
+                <input id="cr-return-store-input" type="text" dir="ltr" placeholder="كود الصيدلية (اختياري) P066" />
+              </div>
+              <button type="button" class="btn-dark" id="cr-return-paste-btn">
+                <i data-lucide="clipboard-paste"></i>
+                <span>لصق</span>
+              </button>
+              <button type="button" class="btn-primary" id="cr-return-lookup-btn">
+                <i data-lucide="search"></i>
+                <span>فحص المرتجع</span>
+              </button>
+            </div>
+            <div id="cr-return-lookup-result" style="margin-top:16px;">
+              <div class="empty-state">أدخل رقم طلب المرتجع واضغط «فحص المرتجع» لعرض التفاصيل.</div>
             </div>
           </div>
         </div>
