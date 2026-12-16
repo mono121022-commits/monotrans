@@ -340,29 +340,25 @@
           <div class="panel-head">
             <div>
               <h3>فحص المرتجعات — Returns</h3>
-              <p class="muted">أدخل رقم طلب المرتجع (PO ID) وكود الصيدلية (اختياري مثل P066) أو الصق رابط المرتجع كاملاً</p>
+              <p class="muted">اكتب رقم طلب المرتجع فقط، وسيتم إنشاء الرابط تلقائياً برقم صيدليتك وفتحه</p>
             </div>
           </div>
-          <div class="med-search-bar" style="margin-top:10px;flex-wrap:wrap;">
-            <div class="search-input-wrap" style="flex:2;min-width:200px;">
+          <div class="med-search-bar" style="margin-top:10px;">
+            <div class="search-input-wrap">
               <i data-lucide="rotate-ccw"></i>
-              <input id="ph-return-poid-input" type="text" dir="ltr" placeholder="رقم المرتجع أو الرابط — مثال: 2003867" />
-            </div>
-            <div class="search-input-wrap" style="flex:1;min-width:150px;max-width:210px;">
-              <i data-lucide="store"></i>
-              <input id="ph-return-store-input" type="text" dir="ltr" placeholder="كود الصيدلية (اختياري) P066" />
+              <input id="ph-return-poid-input" type="text" dir="ltr" placeholder="اكتب رقم المرتجع — مثال: 2003867" />
             </div>
             <button type="button" class="btn-dark" id="ph-return-paste-btn">
               <i data-lucide="clipboard-paste"></i>
               <span>لصق</span>
             </button>
             <button type="button" class="btn-primary" id="ph-return-lookup-btn">
-              <i data-lucide="search"></i>
-              <span>فحص المرتجع</span>
+              <i data-lucide="external-link"></i>
+              <span>فتح المرتجع</span>
             </button>
           </div>
           <div id="ph-return-lookup-result" style="margin-top:16px;">
-            <div class="empty-state">أدخل رقم طلب المرتجع واضغط «فحص المرتجع» لعرض التفاصيل.</div>
+            <div class="empty-state">اكتب رقم طلب المرتجع واضغط «فتح المرتجع».</div>
           </div>
         </div>
       </div>
@@ -520,29 +516,29 @@
             <div class="panel-head">
               <div>
                 <h3>فحص المرتجعات — Returns</h3>
-                <p class="muted">أدخل رقم طلب المرتجع (PO ID) وكود الصيدلية (اختياري مثل P066) أو الصق رابط المرتجع كاملاً</p>
+                <p class="muted">اكتب رقم طلب المرتجع ورقم الصيدلية (مثل 66) ليتم إنشاء الرابط وفتحه تلقائياً</p>
               </div>
             </div>
             <div class="med-search-bar" style="margin-top:10px;flex-wrap:wrap;">
               <div class="search-input-wrap" style="flex:2;min-width:200px;">
                 <i data-lucide="rotate-ccw"></i>
-                <input id="cr-return-poid-input" type="text" dir="ltr" placeholder="رقم المرتجع أو الرابط — مثال: 2003867" />
+                <input id="cr-return-poid-input" type="text" dir="ltr" placeholder="اكتب رقم المرتجع — مثال: 2003867" />
               </div>
               <div class="search-input-wrap" style="flex:1;min-width:150px;max-width:210px;">
                 <i data-lucide="store"></i>
-                <input id="cr-return-store-input" type="text" dir="ltr" placeholder="كود الصيدلية (اختياري) P066" />
+                <input id="cr-return-store-input" type="text" dir="ltr" placeholder="رقم الصيدلية — مثال: 66" />
               </div>
               <button type="button" class="btn-dark" id="cr-return-paste-btn">
                 <i data-lucide="clipboard-paste"></i>
                 <span>لصق</span>
               </button>
               <button type="button" class="btn-primary" id="cr-return-lookup-btn">
-                <i data-lucide="search"></i>
-                <span>فحص المرتجع</span>
+                <i data-lucide="external-link"></i>
+                <span>فتح المرتجع</span>
               </button>
             </div>
             <div id="cr-return-lookup-result" style="margin-top:16px;">
-              <div class="empty-state">أدخل رقم طلب المرتجع واضغط «فحص المرتجع» لعرض التفاصيل.</div>
+              <div class="empty-state">اكتب رقم طلب المرتجع ورقم الصيدلية واضغط «فتح المرتجع».</div>
             </div>
           </div>
         </div>
